@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/config/supabase_config.dart';
+import 'core/theme/app_theme.dart';
+import 'providers/app_providers.dart';
+import 'screens/devotion_screen.dart';
+import 'screens/festivals_screen.dart';
+import 'screens/gita_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/panchang_screen.dart';
+import 'services/notification_service.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.publishableKey,
+  );
+
+  await NotificationService.instance.init();
+
+  runApp(const ProviderScope(child: SanatanDharmaApp()));
+}
+
+class SanatanDharmaApp extends ConsumerWidget {
+  const SanatanDharmaApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(stringsProvider);
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: strings.appName,
+      theme: AppTheme.lightTheme,
+      home: const MainShell(),
+    );
+  }
+}
+
+class MainShell extends ConsumerWidget {
+  const MainShell({super.key});
+
+  static const _screens = [
+    HomeScreen(),
+    PanchangScreen(),
+    GitaScreen(),
+    DevotionScreen(),
+    FestivalsScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentIndex = ref.watch(selectedTabProvider);
+    final strings = ref.watch(stringsProvider);
+
+    return Scaffold(
+      body: IndexedStack(
+        index: currentIndex,
+        children: _screens,
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.divider)),
+        ),
+        child: NavigationBar(
+          selectedIndex: currentIndex,
+          onDestinationSelected: (idx) {
+            ref.read(selectedTabProvider.notifier).setTab(idx);
+          },
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home_rounded),
+              label: strings.tabHome,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.calendar_today_outlined),
+              selectedIcon: const Icon(Icons.calendar_today_rounded),
+              label: strings.tabPanchang,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.menu_book_outlined),
+              selectedIcon: const Icon(Icons.menu_book_rounded),
+              label: strings.tabGita,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.self_improvement_outlined),
+              selectedIcon: const Icon(Icons.self_improvement_rounded),
+              label: strings.tabDevotion,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.celebration_outlined),
+              selectedIcon: const Icon(Icons.celebration_rounded),
+              label: strings.tabFestivals,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
