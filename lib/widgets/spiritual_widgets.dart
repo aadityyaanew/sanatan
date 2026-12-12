@@ -34,8 +34,15 @@ class SpiritualCard extends StatelessWidget {
           ),
         ],
       ),
-      padding: padding,
-      child: child,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: padding,
+          child: child,
+        ),
+      ),
     );
 
     if (onTap == null) return card;

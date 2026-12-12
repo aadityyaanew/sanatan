@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/supabase_config.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/app_providers.dart';
+import 'screens/admin_screen.dart';
 import 'screens/devotion_screen.dart';
 import 'screens/festivals_screen.dart';
 import 'screens/gita_screen.dart';
@@ -35,6 +36,9 @@ class SanatanDharmaApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       title: strings.appName,
       theme: AppTheme.lightTheme,
+      routes: {
+        '/adminpanel': (_) => const AdminPanelRoute(),
+      },
       home: const MainShell(),
     );
   }
