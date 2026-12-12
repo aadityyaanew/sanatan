@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
+import '../core/config/supabase_config.dart';
 import '../core/theme/app_theme.dart';
 import '../models/models.dart';
 import '../providers/app_providers.dart';
@@ -50,7 +51,9 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
       await _audioPlayer.pause();
       setState(() => _playingId = null);
     } else {
-      await _audioPlayer.setUrl(item.audioUrl!);
+      final resolvedUrl = StorageConfig.resolveMediaUrl(item.audioUrl);
+      if (resolvedUrl == null) return;
+      await _audioPlayer.setUrl(resolvedUrl);
       await _audioPlayer.play();
       setState(() => _playingId = item.id);
     }

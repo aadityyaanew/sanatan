@@ -33,7 +33,7 @@ class AppTheme {
 
     return base.copyWith(
       textTheme: base.textTheme.apply(
-        fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
+        fontFamily: GoogleFonts.notoSansDevanagari().fontFamily,
         bodyColor: AppColors.sandalwood,
         displayColor: AppColors.sandalwood,
       ),
@@ -42,9 +42,8 @@ class AppTheme {
         foregroundColor: AppColors.sandalwood,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: GoogleFonts.playfairDisplay(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
+        titleTextStyle: GoogleFonts.yatraOne(
+          fontSize: 23,
           color: AppColors.sandalwood,
         ),
       ),
