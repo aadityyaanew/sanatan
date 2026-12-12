@@ -144,23 +144,6 @@ class _GitaScreenState extends ConsumerState<GitaScreen> {
                               color: AppColors.mutedText,
                             ),
                           ),
-                          if (s.commentaryEn.isNotEmpty) ...[
-                            const SizedBox(height: 10),
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: AppColors.creamCard,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                strings.pick(s.commentaryEn, s.commentaryHi),
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.sandalwood,
-                                ),
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     );

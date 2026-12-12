@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../core/theme/app_theme.dart';
 import '../data/default_spiritual_data.dart';
 import '../providers/app_providers.dart';
+import '../widgets/sacred_icons.dart';
 import '../widgets/spiritual_widgets.dart';
 import 'profile_screen.dart';
 
@@ -262,48 +263,48 @@ class HomeScreen extends ConsumerWidget {
                     childAspectRatio: 0.88,
                     children: [
                       _SevaIconTile(
-                        icon: Icons.calendar_month_rounded,
+                        type: SacredIconType.panchang,
                         label: strings.tabPanchang,
                         onTap: () =>
                             ref.read(selectedTabProvider.notifier).setTab(1),
                       ),
                       _SevaIconTile(
-                        icon: Icons.auto_awesome_rounded,
+                        type: SacredIconType.rashi,
                         label: strings.pick('Rashi Fal', 'राशिफल'),
                         onTap: () => showRashiPickerSheet(context, ref),
                       ),
                       _SevaIconTile(
-                        icon: Icons.menu_book_rounded,
+                        type: SacredIconType.gita,
                         label: strings.tabGita,
                         onTap: () =>
                             ref.read(selectedTabProvider.notifier).setTab(2),
                       ),
                       _SevaIconTile(
-                        icon: Icons.self_improvement_rounded,
+                        type: SacredIconType.mantra,
                         label: strings.mantras,
                         onTap: () =>
                             ref.read(selectedTabProvider.notifier).setTab(3),
                       ),
                       _SevaIconTile(
-                        icon: Icons.local_fire_department_rounded,
+                        type: SacredIconType.aarti,
                         label: strings.aartis,
                         onTap: () =>
                             ref.read(selectedTabProvider.notifier).setTab(3),
                       ),
                       _SevaIconTile(
-                        icon: Icons.music_note_rounded,
+                        type: SacredIconType.bhajan,
                         label: strings.bhajans,
                         onTap: () =>
                             ref.read(selectedTabProvider.notifier).setTab(3),
                       ),
                       _SevaIconTile(
-                        icon: Icons.temple_hindu_rounded,
-                        label: strings.guidedPuja,
+                        type: SacredIconType.puja,
+                        label: strings.pick('108 Japa', '108 जप'),
                         onTap: () =>
                             ref.read(selectedTabProvider.notifier).setTab(3),
                       ),
                       _SevaIconTile(
-                        icon: Icons.celebration_rounded,
+                        type: SacredIconType.festival,
                         label: strings.tabFestivals,
                         onTap: () =>
                             ref.read(selectedTabProvider.notifier).setTab(4),
@@ -313,59 +314,148 @@ class HomeScreen extends ConsumerWidget {
 
                   const SizedBox(height: 16),
 
-                  // Daily Darshan & Sankalpa Card with Generated Artwork
-                  SpiritualCard(
-                    padding: EdgeInsets.zero,
-                    backgroundColor: AppColors.creamCard,
-                    onTap: () =>
-                        ref.read(selectedTabProvider.notifier).setTab(3),
-                    child: Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: const BorderRadius.horizontal(
-                            left: Radius.circular(20),
-                          ),
-                          child: Image.asset(
-                            'assets/images/deity_darshan.jpg',
-                            width: 108,
-                            height: 108,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  strings.pick(
-                                    'Morning Darshan & Puja',
-                                    'प्रातः दर्शन एवं पूजा',
-                                  ),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 15,
-                                    color: AppColors.saffron,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  strings.pick(
-                                    'Light a diya, chant 108 Japa, and follow step-by-step Puja Vidhi.',
-                                    'दीप प्रज्वलन, १०८ जप माला और सरल पूजा विधि करें।',
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: AppColors.mutedText,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                  // Daily Darshan & Sankalpa Banner Card
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFFF5E1), Color(0xFFFFE5BE)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: AppColors.goldLight, width: 1.2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.gold.withValues(alpha: 0.14),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
                         ),
                       ],
+                    ),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      borderRadius: BorderRadius.circular(22),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () =>
+                            ref.read(selectedTabProvider.notifier).setTab(3),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.saffron
+                                            .withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        strings.pick('DAILY SEVA', 'दैनिक सेवा'),
+                                        style: const TextStyle(
+                                          color: AppColors.saffron,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.6,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      strings.pick(
+                                        'Morning Darshan & Aarti',
+                                        'प्रातः दर्शन एवं आरती',
+                                      ),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 16,
+                                        color: AppColors.sandalwood,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      strings.pick(
+                                        '108 Japa Mala, Mantras & Aartis',
+                                        '108 जप माला, मंत्र और आरती',
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        color: AppColors.mutedText,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.saffron,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            strings.pick(
+                                              'Start Puja',
+                                              'पूजा आरंभ करें',
+                                            ),
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          const Icon(
+                                            Icons.arrow_forward_rounded,
+                                            color: Colors.white,
+                                            size: 14,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Container(
+                                width: 96,
+                                height: 96,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.gold,
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.saffron
+                                          .withValues(alpha: 0.18),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipOval(
+                                  child: Image.asset(
+                                    'assets/images/deity_darshan.jpg',
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
 
@@ -424,10 +514,8 @@ class HomeScreen extends ConsumerWidget {
                                 value: 'daily', label: Text(strings.daily)),
                             ButtonSegment(
                                 value: 'weekly', label: Text(strings.weekly)),
-                            ButtonSegment(
-                                value: 'monthly', label: Text(strings.monthly)),
                           ],
-                          selected: {period},
+                          selected: {period == 'monthly' ? 'daily' : period},
                           onSelectionChanged: (s) {
                             ref
                                 .read(horoscopePeriodProvider.notifier)
@@ -477,7 +565,7 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const LotusDivider(),
 
                   // Gita Shloka of the Day
                   SectionHeader(
@@ -491,7 +579,23 @@ class HomeScreen extends ConsumerWidget {
                     data: (list) {
                       if (list.isEmpty) return const SizedBox.shrink();
                       final shloka = list.first;
-                      return SpiritualCard(
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF8E7),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: AppColors.gold,
+                            width: 1.4,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.gold.withValues(alpha: 0.12),
+                              blurRadius: 14,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        padding: const EdgeInsets.all(18),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -614,12 +718,12 @@ class _HeroPill extends StatelessWidget {
 }
 
 class _SevaIconTile extends StatelessWidget {
-  final IconData icon;
+  final SacredIconType type;
   final String label;
   final VoidCallback onTap;
 
   const _SevaIconTile({
-    required this.icon,
+    required this.type,
     required this.label,
     required this.onTap,
   });
@@ -633,14 +737,26 @@ class _SevaIconTile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 52,
-            height: 52,
+            width: 54,
+            height: 54,
             decoration: BoxDecoration(
-              color: AppColors.saffronSoft,
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFF5E4), Color(0xFFFFE4BE)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.goldLight, width: 1.2),
+              border: Border.all(color: AppColors.gold, width: 1.3),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.gold.withValues(alpha: 0.15),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
-            child: Icon(icon, color: AppColors.saffron, size: 25),
+            alignment: Alignment.center,
+            child: SacredIcon(type: type, size: 28),
           ),
           const SizedBox(height: 6),
           Text(

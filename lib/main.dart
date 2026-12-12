@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/supabase_config.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/app_providers.dart';
-import 'screens/admin_screen.dart';
+import 'screens/admin/admin_panel_route.dart';
 import 'screens/devotion_screen.dart';
 import 'screens/festivals_screen.dart';
 import 'screens/gita_screen.dart';
@@ -96,8 +96,8 @@ class MainShell extends ConsumerWidget {
               label: strings.tabDevotion,
             ),
             NavigationDestination(
-              icon: const Icon(Icons.celebration_outlined),
-              selectedIcon: const Icon(Icons.celebration_rounded),
+              icon: const Icon(Icons.temple_hindu_outlined),
+              selectedIcon: const Icon(Icons.temple_hindu_rounded),
               label: strings.tabFestivals,
             ),
           ],

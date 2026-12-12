@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../data/default_spiritual_data.dart';
 import '../models/models.dart';
@@ -272,6 +273,15 @@ class SanatanRepository {
     return _client.auth.signInWithPassword(email: email, password: password);
   }
 
+  Future<bool> signInWithGoogle() {
+    return _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: kIsWeb
+          ? null
+          : 'com.sanatandharma.sanatan_dharma://login-callback/',
+    );
+  }
+
   Future<AuthResponse> signUp(
     String email,
     String password,
@@ -291,5 +301,69 @@ class SanatanRepository {
     Map<String, dynamic> payload,
   ) async {
     await _client.from(table).insert(payload);
+  }
+
+  Future<List<Map<String, dynamic>>> adminListUsers() async {
+    final res = await _client.functions.invoke(
+      'admin-users',
+      body: {'action': 'list'},
+    );
+    final data = res.data as Map<String, dynamic>?;
+    if (data?['error'] != null) throw Exception(data!['error']);
+    final users = (data?['users'] as List<dynamic>?) ?? const [];
+    return users.whereType<Map<String, dynamic>>().toList();
+  }
+
+  Future<void> adminCreateUser({
+    required String email,
+    required String password,
+    required String displayName,
+    required String rashi,
+    required String role,
+  }) async {
+    final res = await _client.functions.invoke(
+      'admin-users',
+      body: {
+        'action': 'create',
+        'email': email,
+        'password': password,
+        'displayName': displayName,
+        'rashi': rashi,
+        'role': role,
+      },
+    );
+    final data = res.data as Map<String, dynamic>?;
+    if (data?['error'] != null) throw Exception(data!['error']);
+  }
+
+  Future<void> adminUpdateUser({
+    required String id,
+    required String displayName,
+    required String rashi,
+    required String preferredLanguage,
+    required String role,
+  }) async {
+    final res = await _client.functions.invoke(
+      'admin-users',
+      body: {
+        'action': 'update',
+        'id': id,
+        'displayName': displayName,
+        'rashi': rashi,
+        'preferredLanguage': preferredLanguage,
+        'role': role,
+      },
+    );
+    final data = res.data as Map<String, dynamic>?;
+    if (data?['error'] != null) throw Exception(data!['error']);
+  }
+
+  Future<void> adminDeleteUser(String id) async {
+    final res = await _client.functions.invoke(
+      'admin-users',
+      body: {'action': 'delete', 'id': id},
+    );
+    final data = res.data as Map<String, dynamic>?;
+    if (data?['error'] != null) throw Exception(data!['error']);
   }
 }

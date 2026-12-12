@@ -129,9 +129,8 @@ class PanchangScreen extends ConsumerWidget {
             segments: [
               ButtonSegment(value: 'daily', label: Text(strings.daily)),
               ButtonSegment(value: 'weekly', label: Text(strings.weekly)),
-              ButtonSegment(value: 'monthly', label: Text(strings.monthly)),
             ],
-            selected: {period},
+            selected: {period == 'monthly' ? 'daily' : period},
             onSelectionChanged: (s) {
               ref.read(horoscopePeriodProvider.notifier).setPeriod(s.first);
             },

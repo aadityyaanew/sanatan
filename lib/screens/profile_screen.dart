@@ -5,7 +5,7 @@ import '../data/default_spiritual_data.dart';
 import '../providers/app_providers.dart';
 import '../services/notification_service.dart';
 import '../widgets/spiritual_widgets.dart';
-import 'admin_screen.dart';
+import 'admin/admin_panel_route.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -173,6 +173,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.g_mobiledata_rounded, size: 24),
+                          label: const Text('Continue with Google'),
+                          onPressed: _busy
+                              ? null
+                              : () async {
+                                  setState(() => _busy = true);
+                                  try {
+                                    await ref
+                                        .read(repositoryProvider)
+                                        .signInWithGoogle();
+                                  } catch (e) {
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text('Google Auth error: $e'),
+                                        ),
+                                      );
+                                    }
+                                  } finally {
+                                    if (mounted) setState(() => _busy = false);
+                                  }
+                                },
+                        ),
+                      ),
                       TextButton(
                         onPressed: () =>
                             setState(() => _isSignUp = !_isSignUp),
@@ -286,7 +315,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   activeThumbColor: AppColors.saffron,
                   title: Text(strings.pick(
                     'Daily 6:00 AM Panchang & Rashi Reminder',
-                    'दैनिक प्रातः ६ बजे पंचांग रिमाइंडर',
+                    'दैनिक सुबह 6 बजे पंचांग रिमाइंडर',
                   )),
                   value: _notifEnabled,
                   onChanged: (v) async {

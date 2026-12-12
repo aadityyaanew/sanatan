@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
@@ -24,7 +25,7 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -63,14 +64,12 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final devotionalAsync = ref.watch(devotionalItemsProvider);
-    final pujaAsync = ref.watch(pujaGuidesProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.tabDevotion),
         bottom: TabBar(
           controller: _tabController,
-          isScrollable: true,
           labelColor: AppColors.saffron,
           unselectedLabelColor: AppColors.mutedText,
           indicatorColor: AppColors.saffron,
@@ -78,7 +77,6 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
             Tab(text: strings.mantras),
             Tab(text: strings.bhajans),
             Tab(text: strings.aartis),
-            Tab(text: strings.guidedPuja),
           ],
         ),
       ),
@@ -88,7 +86,6 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
           _buildDevotionalList(devotionalAsync, 'mantra', showJapa: true),
           _buildDevotionalList(devotionalAsync, 'bhajan'),
           _buildDevotionalList(devotionalAsync, 'aarti'),
-          _buildPujaList(pujaAsync),
         ],
       ),
     );
@@ -107,52 +104,16 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
             if (showJapa) ...[
-              SpiritualCard(
-                backgroundColor: AppColors.saffronSoft,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            strings.pick('108 Japa Mala Counter', '१०८ जप माला'),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '$_japaCount / 108',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.saffron,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Reset counter',
-                      onPressed: () => setState(() => _japaCount = 0),
-                      icon: const Icon(Icons.refresh_rounded),
-                    ),
-                    const SizedBox(width: 4),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.saffron,
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _japaCount = _japaCount >= 108 ? 1 : _japaCount + 1;
-                        });
-                      },
-                      child: Text(strings.pick('Chant +1', 'जप +1')),
-                    ),
-                  ],
-                ),
+              _JapaMalaRingCard(
+                count: _japaCount,
+                title: strings.pick('108 Rudraksha Japa Mala', '108 रुद्राक्ष जप माला'),
+                tapLabel: strings.pick('Tap Bead', 'मनका जपें'),
+                onTapBead: () {
+                  setState(() {
+                    _japaCount = _japaCount >= 108 ? 1 : _japaCount + 1;
+                  });
+                },
+                onReset: () => setState(() => _japaCount = 0),
               ),
               const SizedBox(height: 14),
             ],
@@ -233,175 +194,139 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
       error: (e, _) => Center(child: Text('Error: $e')),
     );
   }
-
-  Widget _buildPujaList(AsyncValue<List<PujaGuideModel>> pujaAsync) {
-    final strings = ref.watch(stringsProvider);
-    return pujaAsync.when(
-      data: (guides) => ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-        itemCount: guides.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (_, index) {
-          final guide = guides[index];
-          return SpiritualCard(
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => GuidedPujaDetailScreen(guide: guide),
-                ),
-              );
-            },
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.saffronSoft,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.temple_hindu_rounded,
-                    color: AppColors.saffron,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        strings.pick(guide.titleEn, guide.titleHi),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15.5,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${guide.deity} • ${guide.durationMinutes} min • ${guide.steps.length} steps',
-                        style: const TextStyle(
-                          color: AppColors.mutedText,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right_rounded),
-              ],
-            ),
-          );
-        },
-      ),
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
-    );
-  }
 }
 
-class GuidedPujaDetailScreen extends ConsumerStatefulWidget {
-  final PujaGuideModel guide;
-  const GuidedPujaDetailScreen({super.key, required this.guide});
+class _JapaMalaRingCard extends StatelessWidget {
+  final int count;
+  final String title;
+  final String tapLabel;
+  final VoidCallback onTapBead;
+  final VoidCallback onReset;
 
-  @override
-  ConsumerState<GuidedPujaDetailScreen> createState() =>
-      _GuidedPujaDetailScreenState();
-}
-
-class _GuidedPujaDetailScreenState
-    extends ConsumerState<GuidedPujaDetailScreen> {
-  final Set<String> _checkedSamagri = {};
-  int _activeStep = 0;
+  const _JapaMalaRingCard({
+    required this.count,
+    required this.title,
+    required this.tapLabel,
+    required this.onTapBead,
+    required this.onReset,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final strings = ref.watch(stringsProvider);
-    final guide = widget.guide;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.pick(guide.titleEn, guide.titleHi)),
-        actions: [
-          BookmarkToggleButton(
-            itemType: 'puja',
-            itemId: guide.id,
-            title: guide.titleEn,
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+    return SpiritualCard(
+      backgroundColor: const Color(0xFFFFF5E4),
+      child: Column(
         children: [
-          SpiritualCard(
-            backgroundColor: AppColors.creamCard,
-            child: Text(
-              strings.pick(guide.descriptionEn, guide.descriptionHi),
-              style: const TextStyle(height: 1.5),
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: AppColors.sandalwood,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Reset mala',
+                onPressed: onReset,
+                icon: const Icon(Icons.refresh_rounded, size: 20),
+              ),
+            ],
           ),
-          const SizedBox(height: 18),
-          SectionHeader(
-            title: strings.pick('Puja Samagri Checklist', 'पूजा सामग्री'),
-          ),
-          const SizedBox(height: 8),
-          SpiritualCard(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-            child: Column(
-              children: guide.samagri.map((item) {
-                final checked = _checkedSamagri.contains(item);
-                return CheckboxListTile(
-                  value: checked,
-                  activeColor: AppColors.saffron,
-                  title: Text(item),
-                  onChanged: (v) {
-                    setState(() {
-                      if (v == true) {
-                        _checkedSamagri.add(item);
-                      } else {
-                        _checkedSamagri.remove(item);
-                      }
-                    });
-                  },
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 18),
-          SectionHeader(
-            title: strings.pick('Step-by-Step Vidhi', 'पूजा विधि'),
-          ),
-          const SizedBox(height: 8),
-          Stepper(
-            physics: const ClampingScrollPhysics(),
-            currentStep: _activeStep,
-            onStepTapped: (i) => setState(() => _activeStep = i),
-            onStepContinue: () {
-              if (_activeStep < guide.steps.length - 1) {
-                setState(() => _activeStep++);
-              }
-            },
-            onStepCancel: () {
-              if (_activeStep > 0) {
-                setState(() => _activeStep--);
-              }
-            },
-            steps: guide.steps.map((s) {
-              return Step(
-                isActive: _activeStep >= (s.step - 1),
-                title: Text(strings.pick(s.titleEn, s.titleHi)),
-                content: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    strings.pick(s.instructionEn, s.instructionHi),
-                    style: const TextStyle(height: 1.5),
+          const SizedBox(height: 6),
+          GestureDetector(
+            onTap: onTapBead,
+            child: SizedBox(
+              width: 148,
+              height: 148,
+              child: CustomPaint(
+                painter: _MalaRingPainter(progress: count / 108),
+                child: Center(
+                  child: Container(
+                    width: 88,
+                    height: 88,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [AppColors.saffron, AppColors.saffronLight],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.goldLight, width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.saffron.withValues(alpha: 0.25),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '$count / 108',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          tapLabel,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              );
-            }).toList(),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+class _MalaRingPainter extends CustomPainter {
+  final double progress;
+  _MalaRingPainter({required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const totalBeads = 27;
+    final filledBeads = (progress.clamp(0.0, 1.0) * totalBeads).round();
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 10;
+
+    final filledPaint = Paint()..color = AppColors.saffron;
+    final emptyPaint = Paint()..color = AppColors.goldLight.withValues(alpha: 0.5);
+    final meruPaint = Paint()..color = AppColors.gold;
+
+    for (int i = 0; i < totalBeads; i++) {
+      final angle = (2 * math.pi * i) / totalBeads - math.pi / 2;
+      final pos = Offset(
+        center.dx + radius * math.cos(angle),
+        center.dy + radius * math.sin(angle),
+      );
+      final isMeru = i == 0;
+      canvas.drawCircle(
+        pos,
+        isMeru ? 6.0 : 4.2,
+        isMeru ? meruPaint : (i <= filledBeads && filledBeads > 0 ? filledPaint : emptyPaint),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MalaRingPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
