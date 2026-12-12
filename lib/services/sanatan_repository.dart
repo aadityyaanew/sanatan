@@ -276,9 +276,7 @@ class SanatanRepository {
   Future<bool> signInWithGoogle() {
     return _client.auth.signInWithOAuth(
       OAuthProvider.google,
-      redirectTo: kIsWeb
-          ? null
-          : 'com.sanatandharma.sanatan_dharma://login-callback/',
+      redirectTo: kIsWeb ? null : 'sanatandharma://login-callback',
     );
   }
 

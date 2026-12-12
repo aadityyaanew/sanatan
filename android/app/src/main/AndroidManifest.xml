@@ -32,7 +32,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
-                    android:scheme="com.sanatandharma.sanatan_dharma"
+                    android:scheme="sanatandharma"
                     android:host="login-callback" />
             </intent-filter>
         </activity>
