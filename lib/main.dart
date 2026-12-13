@@ -60,7 +60,14 @@ class MainShell extends ConsumerWidget {
     final currentIndex = ref.watch(selectedTabProvider);
     final strings = ref.watch(stringsProvider);
 
-    return Scaffold(
+    return PopScope(
+      canPop: currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && currentIndex != 0) {
+          ref.read(selectedTabProvider.notifier).setTab(0);
+        }
+      },
+      child: Scaffold(
       body: IndexedStack(
         index: currentIndex,
         children: _screens,
@@ -103,6 +110,7 @@ class MainShell extends ConsumerWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

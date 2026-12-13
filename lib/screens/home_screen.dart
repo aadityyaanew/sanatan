@@ -228,8 +228,13 @@ class HomeScreen extends ConsumerWidget {
                                 ),
                               ],
                             ),
-                            loading: () => const LinearProgressIndicator(
-                              color: Colors.white,
+                            loading: () => const SizedBox(
+                              height: 86,
+                              child: Center(
+                                child: LinearProgressIndicator(
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
                             error: (e, _) => Text(
                               'Panchang: $e',
@@ -317,69 +322,49 @@ class HomeScreen extends ConsumerWidget {
                   // Daily Darshan & Sankalpa Banner Card
                   Container(
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFF5E1), Color(0xFFFFE5BE)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: AppColors.goldLight.withValues(alpha: 0.5),
                       ),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: AppColors.goldLight, width: 1.2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.gold.withValues(alpha: 0.14),
-                          blurRadius: 14,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
                     ),
                     child: Material(
                       type: MaterialType.transparency,
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(16),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         onTap: () =>
                             ref.read(selectedTabProvider.notifier).setTab(3),
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                          padding: const EdgeInsets.all(14),
                           child: Row(
                             children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.asset(
+                                  'assets/images/deity_darshan.jpg',
+                                  width: 60,
+                                  height: 60,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.saffron
-                                            .withValues(alpha: 0.12),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        strings.pick('DAILY SEVA', 'दैनिक सेवा'),
-                                        style: const TextStyle(
-                                          color: AppColors.saffron,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 0.6,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
                                     Text(
                                       strings.pick(
                                         'Morning Darshan & Aarti',
                                         'प्रातः दर्शन एवं आरती',
                                       ),
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 15.5,
                                         color: AppColors.sandalwood,
                                       ),
                                     ),
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: 3),
                                     Text(
                                       strings.pick(
                                         '108 Japa Mala, Mantras & Aartis',
@@ -390,67 +375,14 @@ class HomeScreen extends ConsumerWidget {
                                         color: AppColors.mutedText,
                                       ),
                                     ),
-                                    const SizedBox(height: 10),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.saffron,
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            strings.pick(
-                                              'Start Puja',
-                                              'पूजा आरंभ करें',
-                                            ),
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          const Icon(
-                                            Icons.arrow_forward_rounded,
-                                            color: Colors.white,
-                                            size: 14,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              Container(
-                                width: 96,
-                                height: 96,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppColors.gold,
-                                    width: 1.5,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.saffron
-                                          .withValues(alpha: 0.18),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: ClipOval(
-                                  child: Image.asset(
-                                    'assets/images/deity_darshan.jpg',
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppColors.mutedText,
+                                size: 22,
                               ),
                             ],
                           ),
