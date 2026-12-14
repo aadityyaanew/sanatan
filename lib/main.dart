@@ -10,6 +10,7 @@ import 'screens/festivals_screen.dart';
 import 'screens/gita_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/panchang_screen.dart';
+import 'services/app_update_service.dart';
 import 'services/notification_service.dart';
 
 Future<void> main() async {
@@ -44,9 +45,14 @@ class SanatanDharmaApp extends ConsumerWidget {
   }
 }
 
-class MainShell extends ConsumerWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
+  @override
+  ConsumerState<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends ConsumerState<MainShell> {
   static const _screens = [
     HomeScreen(),
     PanchangScreen(),
@@ -56,7 +62,15 @@ class MainShell extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AppUpdateService.instance.checkForUpdate(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final currentIndex = ref.watch(selectedTabProvider);
     final strings = ref.watch(stringsProvider);
 
