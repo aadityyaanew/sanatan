@@ -25,7 +25,18 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    final initialTab = ref.read(devotionTabProvider).clamp(0, 2);
+    _tabController = TabController(
+      length: 3,
+      vsync: this,
+      initialIndex: initialTab,
+    );
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging &&
+          ref.read(devotionTabProvider) != _tabController.index) {
+        ref.read(devotionTabProvider.notifier).setTab(_tabController.index);
+      }
+    });
   }
 
   @override
@@ -64,15 +75,20 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final devotionalAsync = ref.watch(devotionalItemsProvider);
+    ref.listen<int>(devotionTabProvider, (_, next) {
+      if (next >= 0 && next < 3 && _tabController.index != next) {
+        _tabController.animateTo(next);
+      }
+    });
 
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.tabDevotion),
         bottom: TabBar(
           controller: _tabController,
-          labelColor: AppColors.saffron,
-          unselectedLabelColor: AppColors.mutedText,
-          indicatorColor: AppColors.saffron,
+          labelColor: AppColors.saffronColor(context),
+          unselectedLabelColor: AppColors.textMuted(context),
+          indicatorColor: AppColors.saffronColor(context),
           tabs: [
             Tab(text: strings.mantras),
             Tab(text: strings.bhajans),
@@ -139,8 +155,8 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
                                 ),
                                 Text(
                                   item.deity,
-                                  style: const TextStyle(
-                                    color: AppColors.mutedText,
+                                  style: TextStyle(
+                                    color: AppColors.textMuted(context),
                                     fontSize: 12.5,
                                   ),
                                 ),
@@ -153,7 +169,7 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
                               _playingId == item.id
                                   ? Icons.pause_circle_filled_rounded
                                   : Icons.play_circle_fill_rounded,
-                              color: AppColors.saffron,
+                              color: AppColors.saffronColor(context),
                               size: 30,
                             ),
                             onPressed: () => _toggleAudio(item),
@@ -177,8 +193,8 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
                       const SizedBox(height: 8),
                       Text(
                         item.meaningEn,
-                        style: const TextStyle(
-                          color: AppColors.mutedText,
+                        style: TextStyle(
+                          color: AppColors.textMuted(context),
                           height: 1.45,
                         ),
                       ),
@@ -214,7 +230,7 @@ class _JapaMalaRingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SpiritualCard(
-      backgroundColor: const Color(0xFFFFF5E4),
+      backgroundColor: AppColors.softCardBg(context),
       child: Column(
         children: [
           Row(
@@ -222,10 +238,10 @@ class _JapaMalaRingCard extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
-                  color: AppColors.sandalwood,
+                  color: AppColors.textPrimary(context),
                 ),
               ),
               IconButton(

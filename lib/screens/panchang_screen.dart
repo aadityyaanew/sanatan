@@ -27,24 +27,24 @@ class PanchangScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SpiritualCard(
-                  backgroundColor: AppColors.creamCard,
+                  backgroundColor: AppColors.softCardBg(context),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         DateFormat('EEEE, dd MMMM yyyy').format(p.date),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
-                          color: AppColors.saffron,
+                          color: AppColors.saffronColor(context),
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         '${p.samvat} • ${p.paksha}',
-                        style: const TextStyle(color: AppColors.mutedText),
+                        style: TextStyle(color: AppColors.textMuted(context)),
                       ),
-                      const Divider(height: 24, color: AppColors.divider),
+                      Divider(height: 24, color: AppColors.dividerColor(context)),
                       _PanchangRow('Tithi', p.tithi),
                       _PanchangRow('Nakshatra', p.nakshatra),
                       _PanchangRow('Yoga', p.yoga),
@@ -55,13 +55,13 @@ class PanchangScreen extends ConsumerWidget {
                       _PanchangRow('Abhijit Muhurat', p.abhijitMuhurat),
                       _PanchangRow('Rahukaal', p.rahukaal, highlight: true),
                       if (p.notesEn.isNotEmpty) ...[
-                        const Divider(height: 24, color: AppColors.divider),
+                        Divider(height: 24, color: AppColors.dividerColor(context)),
                         Text(
                           strings.pick(p.notesEn, p.notesHi),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             height: 1.45,
-                            color: AppColors.sandalwood,
+                            color: AppColors.textPrimary(context),
                           ),
                         ),
                       ],
@@ -92,11 +92,14 @@ class PanchangScreen extends ConsumerWidget {
                   child: Container(
                     width: 84,
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.saffronSoft : Colors.white,
+                      color: isSelected
+                          ? AppColors.saffronSoftBg(context)
+                          : AppColors.cardBg(context),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color:
-                            isSelected ? AppColors.saffron : AppColors.divider,
+                        color: isSelected
+                            ? AppColors.saffronColor(context)
+                            : AppColors.dividerColor(context),
                       ),
                     ),
                     padding: const EdgeInsets.all(8),
@@ -113,8 +116,8 @@ class PanchangScreen extends ConsumerWidget {
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: isSelected
-                                ? AppColors.saffron
-                                : AppColors.sandalwood,
+                                ? AppColors.saffronColor(context)
+                                : AppColors.textPrimary(context),
                           ),
                         ),
                       ],
@@ -148,9 +151,9 @@ class PanchangScreen extends ConsumerWidget {
                   const SizedBox(height: 12),
                   Text(
                     'Lucky Number: ${h.luckyNumber}  •  Lucky Color: ${h.luckyColor}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.mutedText,
+                      color: AppColors.textMuted(context),
                     ),
                   ),
                 ],
@@ -181,8 +184,8 @@ class _PanchangRow extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: AppColors.mutedText,
+            style: TextStyle(
+              color: AppColors.textMuted(context),
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -193,7 +196,9 @@ class _PanchangRow extends StatelessWidget {
               textAlign: TextAlign.end,
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: highlight ? AppColors.saffron : AppColors.sandalwood,
+                color: highlight
+                    ? AppColors.saffronColor(context)
+                    : AppColors.textPrimary(context),
               ),
             ),
           ),

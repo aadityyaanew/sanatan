@@ -21,14 +21,16 @@ class SpiritualCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     final card = Container(
       decoration: BoxDecoration(
-        color: backgroundColor ?? Colors.white,
+        color: backgroundColor ?? AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: AppColors.dividerColor(context)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.sandalwood.withValues(alpha: 0.04),
+            color: (isDark ? Colors.black : AppColors.sandalwood)
+                .withValues(alpha: isDark ? 0.24 : 0.04),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -79,7 +81,7 @@ class SectionHeader extends StatelessWidget {
             title,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.sandalwood,
+                  color: AppColors.textPrimary(context),
                 ),
           ),
         ),
@@ -88,8 +90,8 @@ class SectionHeader extends StatelessWidget {
             onPressed: onAction,
             child: Text(
               actionLabel!,
-              style: const TextStyle(
-                color: AppColors.saffron,
+              style: TextStyle(
+                color: AppColors.saffronColor(context),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -123,7 +125,9 @@ class BookmarkToggleButton extends ConsumerWidget {
       tooltip: isSaved ? 'Remove bookmark' : 'Save bookmark',
       icon: Icon(
         isSaved ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
-        color: isSaved ? AppColors.saffron : AppColors.mutedText,
+        color: isSaved
+            ? AppColors.saffronColor(context)
+            : AppColors.textMuted(context),
       ),
       onPressed: () {
         ref.read(bookmarksProvider.notifier).toggle(
@@ -142,7 +146,7 @@ Future<void> showRashiPickerSheet(BuildContext context, WidgetRef ref) async {
 
   await showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.cream,
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -185,12 +189,14 @@ Future<void> showRashiPickerSheet(BuildContext context, WidgetRef ref) async {
                       },
                       child: Container(
                         decoration: BoxDecoration(
-                          color: selected ? AppColors.saffronSoft : Colors.white,
+                          color: selected
+                              ? AppColors.saffronSoftBg(ctx)
+                              : AppColors.cardBg(ctx),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: selected
-                                ? AppColors.saffron
-                                : AppColors.divider,
+                                ? AppColors.saffronColor(ctx)
+                                : AppColors.dividerColor(ctx),
                             width: selected ? 1.5 : 1,
                           ),
                         ),
@@ -211,15 +217,15 @@ Future<void> showRashiPickerSheet(BuildContext context, WidgetRef ref) async {
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12.5,
                                 color: selected
-                                    ? AppColors.saffron
-                                    : AppColors.sandalwood,
+                                    ? AppColors.saffronColor(ctx)
+                                    : AppColors.textPrimary(ctx),
                               ),
                             ),
                             Text(
                               rashi.westernName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10.5,
-                                color: AppColors.mutedText,
+                                color: AppColors.textMuted(ctx),
                               ),
                             ),
                           ],

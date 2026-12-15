@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class OfflineCacheService {
   static const _kLanguage = 'pref_language';
+  static const _kThemeMode = 'pref_theme_mode';
   static const _kSelectedRashi = 'pref_selected_rashi';
   static const _kNotificationsEnabled = 'pref_notifications_enabled';
   static const _kPanchangTime = 'pref_panchang_time';
@@ -32,6 +33,16 @@ class OfflineCacheService {
   Future<void> setLanguage(String lang) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kLanguage, lang);
+  }
+
+  Future<String> getThemeMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_kThemeMode) ?? 'light';
+  }
+
+  Future<void> setThemeMode(String mode) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kThemeMode, mode);
   }
 
   Future<String> getSelectedRashi() async {

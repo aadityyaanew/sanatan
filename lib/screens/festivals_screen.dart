@@ -39,13 +39,13 @@ class FestivalsScreen extends ConsumerWidget {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.saffronSoft,
+                          color: AppColors.saffronSoftBg(context),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           DateFormat('dd MMM yyyy').format(f.festivalDate),
-                          style: const TextStyle(
-                            color: AppColors.saffron,
+                          style: TextStyle(
+                            color: AppColors.saffronColor(context),
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
                           ),
@@ -55,8 +55,8 @@ class FestivalsScreen extends ConsumerWidget {
                       if (daysAway >= 0)
                         Text(
                           'In $daysAway days',
-                          style: const TextStyle(
-                            color: AppColors.mutedText,
+                          style: TextStyle(
+                            color: AppColors.textMuted(context),
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -80,8 +80,8 @@ class FestivalsScreen extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     'Tithi: ${f.tithi}',
-                    style: const TextStyle(
-                      color: AppColors.saffron,
+                    style: TextStyle(
+                      color: AppColors.saffronColor(context),
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                     ),
@@ -95,8 +95,8 @@ class FestivalsScreen extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Text(
                       '${strings.pick('Rituals', 'विधि')}: ${strings.pick(f.ritualsEn, f.ritualsHi)}',
-                      style: const TextStyle(
-                        color: AppColors.mutedText,
+                      style: TextStyle(
+                        color: AppColors.textMuted(context),
                         fontSize: 13,
                       ),
                     ),

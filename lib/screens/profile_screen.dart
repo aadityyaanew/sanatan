@@ -95,6 +95,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final bookmarksAsync = ref.watch(bookmarksProvider);
     final selectedRashi = ref.watch(selectedRashiProvider);
     final lang = ref.watch(languageProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final user = ref.read(repositoryProvider).currentUser;
 
     final rashiInfo = DefaultSpiritualData.allRashis.firstWhere(
@@ -109,7 +110,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           // Auth / Account Card
           SpiritualCard(
-            backgroundColor: AppColors.creamCard,
+            backgroundColor: AppColors.softCardBg(context),
             child: user == null
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,9 +125,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         'Sync your Rashi, bookmarks, and preferences securely across devices.',
-                        style: TextStyle(color: AppColors.mutedText, fontSize: 13),
+                        style: TextStyle(
+                          color: AppColors.textMuted(context),
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       if (_isSignUp) ...[
@@ -218,9 +222,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     children: [
                       Row(
                         children: [
-                          const CircleAvatar(
-                            backgroundColor: AppColors.saffronSoft,
-                            child: Icon(Icons.person, color: AppColors.saffron),
+                          CircleAvatar(
+                            backgroundColor: AppColors.saffronSoftBg(context),
+                            child: Icon(
+                              Icons.person,
+                              color: AppColors.saffronColor(context),
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -236,8 +243,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 ),
                                 Text(
                                   user.email ?? '',
-                                  style: const TextStyle(
-                                    color: AppColors.mutedText,
+                                  style: TextStyle(
+                                    color: AppColors.textMuted(context),
                                     fontSize: 12.5,
                                   ),
                                 ),
@@ -282,15 +289,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.auto_awesome, color: AppColors.saffron),
+                  leading: Icon(
+                    Icons.auto_awesome,
+                    color: AppColors.saffronColor(context),
+                  ),
                   title: Text(strings.selectRashi),
                   subtitle: Text('${rashiInfo.nameEn} (${rashiInfo.westernName})'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => showRashiPickerSheet(context, ref),
                 ),
-                const Divider(height: 1, color: AppColors.divider),
+                Divider(height: 1, color: AppColors.dividerColor(context)),
                 ListTile(
-                  leading: const Icon(Icons.translate_rounded, color: AppColors.saffron),
+                  leading: Icon(
+                    Icons.translate_rounded,
+                    color: AppColors.saffronColor(context),
+                  ),
                   title: Text(strings.pick('Language', 'भाषा')),
                   subtitle: Text(lang == 'hi' ? 'हिन्दी (Hindi)' : 'English'),
                   trailing: SegmentedButton<String>(
@@ -306,13 +319,68 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     },
                   ),
                 ),
-                const Divider(height: 1, color: AppColors.divider),
-                SwitchListTile(
-                  secondary: const Icon(
-                    Icons.notifications_active_outlined,
-                    color: AppColors.saffron,
+                Divider(height: 1, color: AppColors.dividerColor(context)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            themeMode == ThemeMode.dark
+                                ? Icons.dark_mode_rounded
+                                : Icons.light_mode_rounded,
+                            color: AppColors.saffronColor(context),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text(
+                              strings.pick('Appearance', 'थीम (रंग-रूप)'),
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<ThemeMode>(
+                          segments: [
+                            ButtonSegment(
+                              value: ThemeMode.light,
+                              icon: const Icon(Icons.light_mode_outlined, size: 16),
+                              label: Text(strings.pick('Light', 'लाइट')),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.dark,
+                              icon: const Icon(Icons.dark_mode_outlined, size: 16),
+                              label: Text(strings.pick('Dark', 'डार्क')),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.system,
+                              icon: const Icon(Icons.brightness_auto_outlined, size: 16),
+                              label: Text(strings.pick('Auto', 'ऑटो')),
+                            ),
+                          ],
+                          selected: {themeMode},
+                          onSelectionChanged: (s) {
+                            ref
+                                .read(themeModeProvider.notifier)
+                                .setThemeMode(s.first);
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                  activeThumbColor: AppColors.saffron,
+                ),
+                Divider(height: 1, color: AppColors.dividerColor(context)),
+                SwitchListTile(
+                  secondary: Icon(
+                    Icons.notifications_active_outlined,
+                    color: AppColors.saffronColor(context),
+                  ),
+                  activeThumbColor: AppColors.saffronColor(context),
                   title: Text(strings.pick(
                     'Daily 6:00 AM Panchang & Rashi Reminder',
                     'दैनिक सुबह 6 बजे पंचांग रिमाइंडर',
@@ -355,7 +423,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       'No bookmarks yet. Tap the bookmark icon on any Gita shloka, mantra, puja, or festival.',
                       'अभी कोई बुकमार्क नहीं है।',
                     ),
-                    style: const TextStyle(color: AppColors.mutedText),
+                    style: TextStyle(color: AppColors.textMuted(context)),
                   ),
                 );
               }
@@ -364,9 +432,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 child: Column(
                   children: items.map((b) {
                     return ListTile(
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.bookmark_rounded,
-                        color: AppColors.saffron,
+                        color: AppColors.saffronColor(context),
                       ),
                       title: Text(b.titleSnapshot),
                       subtitle: Text(b.itemType.toUpperCase()),

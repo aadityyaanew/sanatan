@@ -54,7 +54,7 @@ class _GitaScreenState extends ConsumerState<GitaScreen> {
                   return Center(
                     child: Text(
                       strings.pick('No shlokas found', 'कोई श्लोक नहीं मिला'),
-                      style: const TextStyle(color: AppColors.mutedText),
+                      style: TextStyle(color: AppColors.textMuted(context)),
                     ),
                   );
                 }
@@ -78,13 +78,13 @@ class _GitaScreenState extends ConsumerState<GitaScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.saffronSoft,
+                                  color: AppColors.saffronSoftBg(context),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
                                   'Adhyaya ${s.chapter} • Shloka ${s.verse}',
-                                  style: const TextStyle(
-                                    color: AppColors.saffron,
+                                  style: TextStyle(
+                                    color: AppColors.saffronColor(context),
                                     fontWeight: FontWeight.w700,
                                     fontSize: 12,
                                   ),
@@ -125,13 +125,13 @@ class _GitaScreenState extends ConsumerState<GitaScreen> {
                           const SizedBox(height: 6),
                           Text(
                             s.transliteration,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontStyle: FontStyle.italic,
-                              color: AppColors.mutedText,
+                              color: AppColors.textMuted(context),
                             ),
                           ),
-                          const Divider(height: 20, color: AppColors.divider),
+                          Divider(height: 20, color: AppColors.dividerColor(context)),
                           Text(
                             'Hindi: ${s.meaningHi}',
                             style: const TextStyle(height: 1.45),
@@ -139,9 +139,9 @@ class _GitaScreenState extends ConsumerState<GitaScreen> {
                           const SizedBox(height: 8),
                           Text(
                             'English: ${s.meaningEn}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               height: 1.45,
-                              color: AppColors.mutedText,
+                              color: AppColors.textMuted(context),
                             ),
                           ),
                         ],

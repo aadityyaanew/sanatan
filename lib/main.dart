@@ -32,11 +32,14 @@ class SanatanDharmaApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(stringsProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: strings.appName,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
       routes: {
         '/adminpanel': (_) => const AdminPanelRoute(),
       },
@@ -87,8 +90,8 @@ class _MainShellState extends ConsumerState<MainShell> {
         children: _screens,
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.divider)),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.dividerColor(context))),
         ),
         child: NavigationBar(
           selectedIndex: currentIndex,
