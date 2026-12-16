@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import '../core/theme/app_theme.dart';
 import '../data/default_spiritual_data.dart';
 import '../providers/app_providers.dart';
@@ -14,7 +13,6 @@ class PanchangScreen extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final panchangAsync = ref.watch(todayPanchangProvider);
     final selectedRashi = ref.watch(selectedRashiProvider);
-    final period = ref.watch(horoscopePeriodProvider);
     final horoscopeAsync = ref.watch(currentHoroscopeProvider);
 
     return Scaffold(
@@ -32,7 +30,7 @@ class PanchangScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        DateFormat('EEEE, dd MMMM yyyy').format(p.date),
+                        strings.formatFullDate(p.date),
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
@@ -41,19 +39,21 @@ class PanchangScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${p.samvat} • ${p.paksha}',
+                        strings.localizePanchangText(
+                            '${p.samvat} • ${p.paksha}'),
                         style: TextStyle(color: AppColors.textMuted(context)),
                       ),
                       Divider(height: 24, color: AppColors.dividerColor(context)),
-                      _PanchangRow('Tithi', p.tithi),
-                      _PanchangRow('Nakshatra', p.nakshatra),
-                      _PanchangRow('Yoga', p.yoga),
-                      _PanchangRow('Karana', p.karana),
-                      _PanchangRow('Vara', p.vara),
-                      _PanchangRow('Sunrise', p.sunrise),
-                      _PanchangRow('Sunset', p.sunset),
-                      _PanchangRow('Abhijit Muhurat', p.abhijitMuhurat),
-                      _PanchangRow('Rahukaal', p.rahukaal, highlight: true),
+                      _PanchangRow(strings.tithi, p.tithi),
+                      _PanchangRow(strings.nakshatra, p.nakshatra),
+                      _PanchangRow(strings.yoga, p.yoga),
+                      _PanchangRow(strings.karana, p.karana),
+                      _PanchangRow(strings.vara, p.vara),
+                      _PanchangRow(strings.sunrise, p.sunrise),
+                      _PanchangRow(strings.sunset, p.sunset),
+                      _PanchangRow(strings.abhijitMuhurat, p.abhijitMuhurat),
+                      _PanchangRow(strings.rahukaal, p.rahukaal,
+                          highlight: true),
                       if (p.notesEn.isNotEmpty) ...[
                         Divider(height: 24, color: AppColors.dividerColor(context)),
                         Text(
@@ -128,17 +128,6 @@ class PanchangScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          SegmentedButton<String>(
-            segments: [
-              ButtonSegment(value: 'daily', label: Text(strings.daily)),
-              ButtonSegment(value: 'weekly', label: Text(strings.weekly)),
-            ],
-            selected: {period == 'monthly' ? 'daily' : period},
-            onSelectionChanged: (s) {
-              ref.read(horoscopePeriodProvider.notifier).setPeriod(s.first);
-            },
-          ),
-          const SizedBox(height: 12),
           horoscopeAsync.when(
             data: (h) => SpiritualCard(
               child: Column(
@@ -150,7 +139,7 @@ class PanchangScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Lucky Number: ${h.luckyNumber}  •  Lucky Color: ${h.luckyColor}',
+                    '${strings.luckyNumber}: ${h.luckyNumber}  •  ${strings.luckyColor}: ${h.luckyColor}',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppColors.textMuted(context),

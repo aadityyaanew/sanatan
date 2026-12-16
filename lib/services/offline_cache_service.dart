@@ -27,7 +27,7 @@ class OfflineCacheService {
 
   Future<String> getLanguage() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_kLanguage) ?? 'en';
+    return prefs.getString(_kLanguage) ?? 'hi';
   }
 
   Future<void> setLanguage(String lang) async {

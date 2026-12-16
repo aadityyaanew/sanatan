@@ -7,7 +7,6 @@ import 'providers/app_providers.dart';
 import 'screens/admin/admin_panel_route.dart';
 import 'screens/devotion_screen.dart';
 import 'screens/festivals_screen.dart';
-import 'screens/gita_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/panchang_screen.dart';
 import 'services/app_update_service.dart';
@@ -59,7 +58,6 @@ class _MainShellState extends ConsumerState<MainShell> {
   static const _screens = [
     HomeScreen(),
     PanchangScreen(),
-    GitaScreen(),
     DevotionScreen(),
     FestivalsScreen(),
   ];
@@ -108,11 +106,6 @@ class _MainShellState extends ConsumerState<MainShell> {
               icon: const Icon(Icons.calendar_today_outlined),
               selectedIcon: const Icon(Icons.calendar_today_rounded),
               label: strings.tabPanchang,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.menu_book_outlined),
-              selectedIcon: const Icon(Icons.menu_book_rounded),
-              label: strings.tabGita,
             ),
             NavigationDestination(
               icon: const Icon(Icons.self_improvement_outlined),

@@ -21,7 +21,7 @@ class LanguageNotifier extends Notifier<String> {
   @override
   String build() {
     _load();
-    return 'en';
+    return 'hi';
   }
 
   Future<void> _load() async {

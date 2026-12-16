@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/theme/app_theme.dart';
 import '../data/default_spiritual_data.dart';
 import '../providers/app_providers.dart';
@@ -20,14 +21,17 @@ class HomeScreen extends ConsumerWidget {
     final horoscopeAsync = ref.watch(currentHoroscopeProvider);
     final shlokasAsync = ref.watch(gitaShlokasProvider);
     final selectedRashiKey = ref.watch(selectedRashiProvider);
-    final period = ref.watch(horoscopePeriodProvider);
     final profileAsync = ref.watch(userProfileProvider);
 
     final rashiInfo = DefaultSpiritualData.allRashis.firstWhere(
       (r) => r.key == selectedRashiKey,
       orElse: () => DefaultSpiritualData.allRashis.first,
     );
-    final displayName = profileAsync.value?.displayName ?? 'Devotee';
+    final rawName = profileAsync.value?.displayName;
+    final displayName =
+        (rawName == null || rawName.isEmpty || rawName == 'Devotee')
+            ? strings.devotee
+            : rawName;
 
     return Scaffold(
       body: RefreshIndicator(
@@ -212,7 +216,7 @@ class HomeScreen extends ConsumerWidget {
                                       ),
                                     ),
                                     Text(
-                                      DateFormat('EEE, d MMM').format(p.date),
+                                      strings.formatShortDate(p.date),
                                       style: const TextStyle(
                                         color: Colors.white70,
                                         fontSize: 12,
@@ -223,7 +227,8 @@ class HomeScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${p.vara} • ${p.samvat}',
+                                  strings.localizePanchangText(
+                                      '${p.vara} • ${p.samvat}'),
                                   style: const TextStyle(
                                     color: Colors.white70,
                                     fontSize: 12.5,
@@ -239,7 +244,8 @@ class HomeScreen extends ConsumerWidget {
                                     const SizedBox(width: 8),
                                     _HeroPill(
                                       icon: Icons.schedule_rounded,
-                                      label: 'Rahu: ${p.rahukaal}',
+                                      label:
+                                          '${strings.rahukaal}: ${p.rahukaal}',
                                     ),
                                   ],
                                 ),
@@ -280,9 +286,9 @@ class HomeScreen extends ConsumerWidget {
                     crossAxisCount: 4,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 0.88,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 0.84,
                     children: [
                       _SevaIconTile(
                         type: SacredIconType.panchang,
@@ -308,18 +314,6 @@ class HomeScreen extends ConsumerWidget {
                         onTap: () => showRashiPickerSheet(context, ref),
                       ),
                       _SevaIconTile(
-                        type: SacredIconType.gita,
-                        label: strings.tabGita,
-                        iconColor: const Color(0xFF2E7D32),
-                        accentColor: const Color(0xFFC8962E),
-                        gradientColors: const [
-                          Color(0xFFE8F5E9),
-                          Color(0xFFCDE9CF),
-                        ],
-                        onTap: () =>
-                            ref.read(selectedTabProvider.notifier).setTab(2),
-                      ),
-                      _SevaIconTile(
                         type: SacredIconType.mantra,
                         label: strings.mantras,
                         iconColor: const Color(0xFF6D4C41),
@@ -330,7 +324,7 @@ class HomeScreen extends ConsumerWidget {
                         ],
                         onTap: () {
                           ref.read(devotionTabProvider.notifier).setTab(0);
-                          ref.read(selectedTabProvider.notifier).setTab(3);
+                          ref.read(selectedTabProvider.notifier).setTab(2);
                         },
                       ),
                       _SevaIconTile(
@@ -344,7 +338,7 @@ class HomeScreen extends ConsumerWidget {
                         ],
                         onTap: () {
                           ref.read(devotionTabProvider.notifier).setTab(2);
-                          ref.read(selectedTabProvider.notifier).setTab(3);
+                          ref.read(selectedTabProvider.notifier).setTab(2);
                         },
                       ),
                       _SevaIconTile(
@@ -358,7 +352,7 @@ class HomeScreen extends ConsumerWidget {
                         ],
                         onTap: () {
                           ref.read(devotionTabProvider.notifier).setTab(1);
-                          ref.read(selectedTabProvider.notifier).setTab(3);
+                          ref.read(selectedTabProvider.notifier).setTab(2);
                         },
                       ),
                       _SevaIconTile(
@@ -372,7 +366,7 @@ class HomeScreen extends ConsumerWidget {
                         ],
                         onTap: () {
                           ref.read(devotionTabProvider.notifier).setTab(0);
-                          ref.read(selectedTabProvider.notifier).setTab(3);
+                          ref.read(selectedTabProvider.notifier).setTab(2);
                         },
                       ),
                       _SevaIconTile(
@@ -385,7 +379,7 @@ class HomeScreen extends ConsumerWidget {
                           Color(0xFFF8BBD0),
                         ],
                         onTap: () =>
-                            ref.read(selectedTabProvider.notifier).setTab(4),
+                            ref.read(selectedTabProvider.notifier).setTab(3),
                       ),
                     ],
                   ),
@@ -410,7 +404,7 @@ class HomeScreen extends ConsumerWidget {
                       child: InkWell(
                         onTap: () {
                           ref.read(devotionTabProvider.notifier).setTab(2);
-                          ref.read(selectedTabProvider.notifier).setTab(3);
+                          ref.read(selectedTabProvider.notifier).setTab(2);
                         },
                         child: Padding(
                           padding: const EdgeInsets.all(14),
@@ -516,21 +510,6 @@ class HomeScreen extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
-                        SegmentedButton<String>(
-                          segments: [
-                            ButtonSegment(
-                                value: 'daily', label: Text(strings.daily)),
-                            ButtonSegment(
-                                value: 'weekly', label: Text(strings.weekly)),
-                          ],
-                          selected: {period == 'monthly' ? 'daily' : period},
-                          onSelectionChanged: (s) {
-                            ref
-                                .read(horoscopePeriodProvider.notifier)
-                                .setPeriod(s.first);
-                          },
-                        ),
                         const SizedBox(height: 14),
                         horoscopeAsync.when(
                           data: (h) => Column(
@@ -574,14 +553,11 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
 
-                  const LotusDivider(),
+                  Divider(color: AppColors.dividerColor(context)),
 
                   // Gita Shloka of the Day
                   SectionHeader(
                     title: strings.gitaVerseOfDay,
-                    actionLabel: strings.pick('Read Gita', 'गीता पढ़ें'),
-                    onAction: () =>
-                        ref.read(selectedTabProvider.notifier).setTab(2),
                   ),
                   const SizedBox(height: 8),
                   shlokasAsync.when(
@@ -644,15 +620,29 @@ class HomeScreen extends ConsumerWidget {
                                           'Gita ${shloka.chapter}.${shloka.verse}',
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.share_outlined,
-                                          size: 20),
-                                      onPressed: () {
-                                        SharePlus.instance.share(
-                                          ShareParams(
-                                            text:
-                                                '${shloka.sanskrit}\n\n${shloka.meaningEn}\n— Bhagavad Gita ${shloka.chapter}.${shloka.verse}',
-                                          ),
+                                      tooltip: 'WhatsApp',
+                                      icon: SvgPicture.asset(
+                                        'assets/icons/whatsapp.svg',
+                                        width: 22,
+                                        height: 22,
+                                      ),
+                                      onPressed: () async {
+                                        final meaning = lang == 'hi'
+                                            ? shloka.meaningHi
+                                            : shloka.meaningEn;
+                                        final text =
+                                            '🙏 *आज का श्लोक*\n\n${shloka.sanskrit}\n\n$meaning\n— भगवद्गीता ${shloka.chapter}.${shloka.verse}';
+                                        final uri = Uri.parse(
+                                          'https://wa.me/?text=${Uri.encodeComponent(text)}',
                                         );
+                                        if (!await launchUrl(
+                                          uri,
+                                          mode: LaunchMode.externalApplication,
+                                        )) {
+                                          await SharePlus.instance.share(
+                                            ShareParams(text: text),
+                                          );
+                                        }
                                       },
                                     ),
                                   ],
@@ -753,70 +743,85 @@ class _SevaIconTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = AppColors.isDark(context);
     final effectiveIconColor = isDark
-        ? Color.lerp(iconColor, Colors.white, 0.22)!
+        ? Color.lerp(iconColor, Colors.white, 0.28)!
         : iconColor;
-    final effectiveColors = isDark
+    final cardColors = isDark
         ? [
             Color.alphaBlend(
               iconColor.withValues(alpha: 0.16),
-              const Color(0xFF1D1B22),
+              const Color(0xFF1E1B24),
             ),
             Color.alphaBlend(
               iconColor.withValues(alpha: 0.08),
-              const Color(0xFF151319),
+              const Color(0xFF16141B),
             ),
           ]
-        : gradientColors;
+        : [
+            Color.lerp(gradientColors.first, Colors.white, 0.35)!,
+            gradientColors.first,
+          ];
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: effectiveColors,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: iconColor.withValues(alpha: isDark ? 0.55 : 0.35),
-                width: 1.3,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: iconColor.withValues(alpha: isDark ? 0.18 : 0.14),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: cardColors,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: iconColor.withValues(alpha: isDark ? 0.32 : 0.18),
+              width: 1,
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? iconColor.withValues(alpha: 0.20)
+                      : Colors.white.withValues(alpha: 0.92),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: iconColor.withValues(alpha: isDark ? 0.18 : 0.12),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: SacredIcon(
-              type: type,
-              size: 28,
-              color: effectiveIconColor,
-              accentColor: accentColor,
-            ),
+                alignment: Alignment.center,
+                child: SacredIcon(
+                  type: type,
+                  size: 24,
+                  color: effectiveIconColor,
+                  accentColor: accentColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                  color: AppColors.textPrimary(context),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 11.5,
-              color: AppColors.textPrimary(context),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
