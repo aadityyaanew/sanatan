@@ -71,31 +71,109 @@ class _AdminScreenState extends State<AdminScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Admin Panel'),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColors.saffron,
-          unselectedLabelColor: AppColors.mutedText,
-          indicatorColor: AppColors.saffron,
-          tabs: [
-            Tab(text: 'Users ($_userCount)'),
-            const Tab(text: 'Content'),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            // Matching Vibrant Gradient Header Banner (Home Screen style)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFE65100), Color(0xFF9B0000)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Admin Panel',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            'Manage users & app content',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.admin_panel_settings_rounded,
+                      size: 38,
+                      color: Colors.white38,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Pill-style Tab Bar
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.cardBg(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.dividerColor(context)),
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  labelColor: Colors.white,
+                  unselectedLabelColor: AppColors.textMuted(context),
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  dividerColor: Colors.transparent,
+                  indicator: BoxDecoration(
+                    color: AppColors.saffronColor(context),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  tabs: [
+                    Tab(text: 'Users ($_userCount)'),
+                    const Tab(text: 'Content'),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  AdminUsersTab(
+                    onCountChanged: (count) {
+                      if (mounted && _userCount != count) {
+                        setState(() => _userCount = count);
+                      }
+                    },
+                  ),
+                  const AdminContentTab(),
+                ],
+              ),
+            ),
           ],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          AdminUsersTab(
-            onCountChanged: (count) {
-              if (mounted && _userCount != count) {
-                setState(() => _userCount = count);
-              }
-            },
-          ),
-          const AdminContentTab(),
-        ],
       ),
     );
   }

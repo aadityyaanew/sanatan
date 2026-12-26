@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/app_providers.dart';
 
@@ -67,11 +69,17 @@ class _StatusScreenState extends ConsumerState<StatusScreen> {
     super.dispose();
   }
 
-  void _shareStatus(String tag, String quote, String author) {
+  Future<void> _shareStatus(String tag, String quote, String author) async {
     final footer = author.isNotEmpty ? '\n\n— $author 🙏' : '\n\n🙏';
-    SharePlus.instance.share(
-      ShareParams(text: '✨ $tag ✨\n\n"$quote"$footer\n\nShared via Sanatan One'),
+    final text = '✨ $tag ✨\n\n"$quote"$footer\n\nShared via Sanatan One';
+    final waUri = Uri.parse(
+      'https://wa.me/?text=${Uri.encodeComponent(text)}',
     );
+    if (await canLaunchUrl(waUri)) {
+      await launchUrl(waUri, mode: LaunchMode.externalApplication);
+    } else {
+      await SharePlus.instance.share(ShareParams(text: text));
+    }
   }
 
   @override
@@ -86,6 +94,56 @@ class _StatusScreenState extends ConsumerState<StatusScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
+          // Matching Crimson Gradient Banner
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF9B0000), Color(0xFFD32F2F)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        strings.pick('Shareable Wishes', 'दैनिक स्टेटस शेयर करें'),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        strings.pick(
+                          '1-tap WhatsApp quotes with your name',
+                          'अपने नाम के साथ 1-टैप व्हाट्सएप स्टेटस',
+                        ),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.share_rounded,
+                  size: 38,
+                  color: Colors.white38,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           // Name Input Card
           Container(
             padding: const EdgeInsets.all(14),
@@ -212,25 +270,18 @@ class _StatusScreenState extends ConsumerState<StatusScreen> {
                                     ),
                                   ),
                                 const Spacer(),
-                                ElevatedButton.icon(
-                                  onPressed: () => _shareStatus(tag, quote, author),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    foregroundColor: colors.first,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 8,
+                                GestureDetector(
+                                  onTap: () => _shareStatus(tag, quote, author),
+                                  child: Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF25D366),
+                                      shape: BoxShape.circle,
                                     ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.share_rounded, size: 17),
-                                  label: Text(
-                                    strings.pick('Share', 'शेयर करें'),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12.5,
+                                    padding: const EdgeInsets.all(8),
+                                    child: SvgPicture.string(
+                                      '<svg viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c.02 4.54-3.68 8.23-8.22 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43-.14-.01-.31-.01-.48-.01-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.57.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.23-.17-.48-.29z"/></svg>',
                                     ),
                                   ),
                                 ),

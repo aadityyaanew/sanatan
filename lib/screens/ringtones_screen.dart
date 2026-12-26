@@ -83,10 +83,60 @@ class _RingtonesScreenState extends ConsumerState<RingtonesScreen> {
       ),
       body: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-        itemCount: _ringtones.length,
+        itemCount: _ringtones.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (_, index) {
-          final r = _ringtones[index];
+          if (index == 0) {
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF7B2CBF), Color(0xFF9C27B0)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          strings.pick('Sacred Tones & Alarms', 'भक्ति रिंगटोन एवं अलार्म'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          strings.pick(
+                            'Preview chants, flutes & morning aartis',
+                            'मंत्र, बांसुरी और प्रातः आरती धुनें',
+                          ),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.music_note_rounded,
+                    size: 38,
+                    color: Colors.white38,
+                  ),
+                ],
+              ),
+            );
+          }
+          final r = _ringtones[index - 1];
           final id = r['id'] as String;
           final title = strings.pick(r['titleEn'] as String, r['titleHi'] as String);
           final isPlaying = _playingId == id;

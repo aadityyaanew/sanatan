@@ -18,9 +18,25 @@ class FestivalsScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: festivalsAsync.when(
-          data: (festivals) => ListView.separated(
+          data: (festivals) {
+            final now = DateTime.now();
+            final today = DateTime(now.year, now.month, now.day);
+            final upcoming = festivals
+                .where((f) {
+                  final d = DateTime(
+                    f.festivalDate.year,
+                    f.festivalDate.month,
+                    f.festivalDate.day,
+                  );
+                  return !d.isBefore(today);
+                })
+                .toList()
+              ..sort((a, b) => a.festivalDate.compareTo(b.festivalDate));
+            final displayList = upcoming.isNotEmpty ? upcoming : festivals;
+
+            return ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-            itemCount: festivals.length + 1,
+            itemCount: displayList.length + 1,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (_, index) {
               if (index == 0) {
@@ -73,8 +89,13 @@ class FestivalsScreen extends ConsumerWidget {
                   ),
                 );
               }
-              final f = festivals[index - 1];
-            final daysAway = f.festivalDate.difference(DateTime.now()).inDays;
+              final f = displayList[index - 1];
+            final fDay = DateTime(
+              f.festivalDate.year,
+              f.festivalDate.month,
+              f.festivalDate.day,
+            );
+            final daysAway = fDay.difference(today).inDays;
 
             return SpiritualCard(
               child: Column(
@@ -182,7 +203,8 @@ class FestivalsScreen extends ConsumerWidget {
               ),
             );
           },
-        ),
+        );
+        },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
         ),

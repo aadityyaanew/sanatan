@@ -2,28 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
-  static const Color saffron = Color(0xFFE65100);
-  static const Color saffronLight = Color(0xFFFF8F00);
+  // Light Mode: Sacred Cream & Saffron
+  static const Color saffron = Color(0xFFE8820C);
+  static const Color saffronLight = Color(0xFFFF9933);
   static const Color saffronSoft = Color(0xFFFFF0DD);
-  static const Color cream = Color(0xFFFFFBF4);
-  static const Color creamCard = Color(0xFFFFF6E8);
+  static const Color cream = Color(0xFFFDFAF6);
+  static const Color creamCard = Color(0xFFF7F2EC);
   static const Color gold = Color(0xFFC8962E);
-  static const Color goldLight = Color(0xFFE8C872);
-  static const Color sandalwood = Color(0xFF3E2723);
-  static const Color mutedText = Color(0xFF6D5C54);
-  static const Color divider = Color(0xFFEBDCCB);
+  static const Color goldLight = Color(0xFFFFD54F);
+  static const Color sandalwood = Color(0xFF1F1A17);
+  static const Color mutedText = Color(0xFF736B63);
+  static const Color divider = Color(0xFFE2D9CE);
   static const Color success = Color(0xFF2E7D32);
 
-  // Kuku FM Black (Dark Mode) palette
+  // Dark Mode: Pure Kuku FM Black (zero brown undertone)
   static const Color darkBackground = Color(0xFF0A0A0A);
   static const Color darkSurface = Color(0xFF141414);
   static const Color darkCreamCard = Color(0xFF1C1C1C);
-  static const Color darkGoldCard = Color(0xFF1F1A14);
+  static const Color darkGoldCard = Color(0xFF1C1C1C);
   static const Color darkText = Color(0xFFFFFFFF);
   static const Color darkMutedText = Color(0xFF9E9E9E);
   static const Color darkDivider = Color(0xFF262626);
   static const Color darkSaffron = Color(0xFFFF5722);
-  static const Color darkSaffronSoft = Color(0xFF2A160E);
+  static const Color darkSaffronSoft = Color(0xFF24140E);
 
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
@@ -178,7 +179,7 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: const Color(0xFF0F0F0F),
+        backgroundColor: AppColors.darkSurface,
         indicatorColor: AppColors.darkSaffron.withValues(alpha: 0.16),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);

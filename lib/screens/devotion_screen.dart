@@ -8,6 +8,7 @@ import '../core/theme/app_theme.dart';
 import '../models/models.dart';
 import '../providers/app_providers.dart';
 import '../widgets/spiritual_widgets.dart';
+import 'audio_player_screen.dart';
 
 class DevotionScreen extends ConsumerStatefulWidget {
   const DevotionScreen({super.key});
@@ -48,28 +49,20 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
   }
 
   Future<void> _toggleAudio(DevotionalItemModel item) async {
-    if (item.audioUrl == null || item.audioUrl!.isEmpty) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Audio stream not uploaded yet; use the lyrics & 108 Japa counter.',
-          ),
+    final strings = ref.read(stringsProvider);
+    await _audioPlayer.pause();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AudioPlayerScreen(
+          title: strings.pick(item.titleEn, item.titleHi),
+          subtitle: item.deity,
+          audioUrl: item.audioUrl,
+          lyrics: strings.pick(item.lyricsHi, item.lyricsHi),
+          categoryLabel: item.category,
         ),
-      );
-      return;
-    }
-
-    if (_playingId == item.id && _audioPlayer.playing) {
-      await _audioPlayer.pause();
-      setState(() => _playingId = null);
-    } else {
-      final resolvedUrl = StorageConfig.resolveMediaUrl(item.audioUrl);
-      if (resolvedUrl == null) return;
-      await _audioPlayer.setUrl(resolvedUrl);
-      await _audioPlayer.play();
-      setState(() => _playingId = item.id);
-    }
+      ),
+    );
   }
 
   @override

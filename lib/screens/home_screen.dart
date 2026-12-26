@@ -564,7 +564,10 @@ class HomeScreen extends ConsumerWidget {
                   shlokasAsync.when(
                     data: (list) {
                       if (list.isEmpty) return const SizedBox.shrink();
-                      final shloka = list.first;
+                      final dayOfYear = DateTime.now()
+                          .difference(DateTime(DateTime.now().year, 1, 0))
+                          .inDays;
+                      final shloka = list[dayOfYear % list.length];
                       return Container(
                         decoration: BoxDecoration(
                           color: AppColors.isDark(context)

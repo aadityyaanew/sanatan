@@ -1,56 +1,106 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/config/supabase_config.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/app_providers.dart';
 
-class WallpapersScreen extends ConsumerWidget {
+class WallpapersScreen extends ConsumerStatefulWidget {
   const WallpapersScreen({super.key});
 
-  static const List<Map<String, dynamic>> _wallpapers = [
+  @override
+  ConsumerState<WallpapersScreen> createState() => _WallpapersScreenState();
+}
+
+class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
+  static const List<Map<String, dynamic>> _fallbackWallpapers = [
     {
       'titleHi': 'महादेव दर्शन',
       'titleEn': 'Mahadev Darshan',
       'symbol': 'ॐ',
       'colors': [Color(0xFF1A237E), Color(0xFF4A148C)],
-      'hasImage': true,
+      'imageUrl': null,
+      'hasAsset': true,
     },
     {
       'titleHi': 'श्री राम दरबार',
       'titleEn': 'Shri Ram Darbar',
       'symbol': 'राम',
       'colors': [Color(0xFFBF360C), Color(0xFFF57C00)],
-      'hasImage': false,
+      'imageUrl': null,
+      'hasAsset': false,
     },
     {
       'titleHi': 'राधा-कृष्ण',
       'titleEn': 'Radha Krishna',
       'symbol': 'राधे',
       'colors': [Color(0xFF0E7490), Color(0xFF3B82F6)],
-      'hasImage': false,
+      'imageUrl': null,
+      'hasAsset': false,
     },
     {
       'titleHi': 'हनुमान जी',
       'titleEn': 'Hanuman Ji',
       'symbol': 'जय श्री राम',
       'colors': [Color(0xFF9B0000), Color(0xFFE65100)],
-      'hasImage': false,
+      'imageUrl': null,
+      'hasAsset': false,
     },
     {
       'titleHi': 'माँ दुर्गा',
       'titleEn': 'Maa Durga',
       'symbol': 'माँ',
       'colors': [Color(0xFF880E4F), Color(0xFFE91E63)],
-      'hasImage': false,
+      'imageUrl': null,
+      'hasAsset': false,
     },
     {
       'titleHi': 'गणपति बप्पा',
       'titleEn': 'Ganpati Bappa',
       'symbol': 'ॐ गं',
       'colors': [Color(0xFF047857), Color(0xFF10B981)],
-      'hasImage': false,
+      'imageUrl': null,
+      'hasAsset': false,
     },
   ];
+
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWallpapers();
+  }
+
+  Future<void> _loadWallpapers() async {
+    setState(() => _loading = true);
+    try {
+      final rows = await Supabase.instance.client
+          .from('wallpapers')
+          .select()
+          .order('created_at', ascending: false);
+      final list = List<Map<String, dynamic>>.from(rows as List);
+      if (list.isNotEmpty) {
+        _items = list.map((r) {
+          return {
+            'titleEn': r['title_en']?.toString() ?? 'Wallpaper',
+            'titleHi': r['title_hi']?.toString() ?? r['title_en']?.toString() ?? 'वॉलपेपर',
+            'symbol': r['symbol']?.toString() ?? 'ॐ',
+            'colors': const [Color(0xFF7C83FD), Color(0xFF4E54C8)],
+            'imageUrl': StorageConfig.resolveMediaUrl(r['image_url']?.toString()),
+            'hasAsset': false,
+          };
+        }).toList();
+      } else {
+        _items = _fallbackWallpapers;
+      }
+    } catch (_) {
+      _items = _fallbackWallpapers;
+    }
+    if (mounted) setState(() => _loading = false);
+  }
 
   void _openPreview(BuildContext context, Map<String, dynamic> w, String title) {
     final colors = w['colors'] as List<Color>;
@@ -91,8 +141,13 @@ class WallpapersScreen extends ConsumerWidget {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () {
+                          final url = w['imageUrl']?.toString();
                           SharePlus.instance.share(
-                            ShareParams(text: '🙏 $title HD Wallpaper — Sanatan One'),
+                            ShareParams(
+                              text: url != null && url.isNotEmpty
+                                  ? '🙏 $title HD Wallpaper — $url'
+                                  : '🙏 $title HD Wallpaper — Sanatan One',
+                            ),
                           );
                         },
                         style: OutlinedButton.styleFrom(
@@ -136,38 +191,44 @@ class WallpapersScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.pick('HD Deity Wallpapers', 'एचडी देवी-देवता वॉलपेपर')),
       ),
-      body: GridView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-        itemCount: _wallpapers.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.72,
-        ),
-        itemBuilder: (_, index) {
-          final w = _wallpapers[index];
-          final title = strings.pick(w['titleEn'] as String, w['titleHi'] as String);
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _loadWallpapers,
+              child: GridView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                itemCount: _items.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.72,
+                ),
+                itemBuilder: (_, index) {
+                  final w = _items[index];
+                  final title =
+                      strings.pick(w['titleEn'] as String, w['titleHi'] as String);
 
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => _openPreview(context, w, title),
-                child: _WallpaperArt(w: w, title: title),
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => _openPreview(context, w, title),
+                        child: _WallpaperArt(w: w, title: title),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
-          );
-        },
-      ),
     );
   }
 }
@@ -186,13 +247,28 @@ class _WallpaperArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = w['colors'] as List<Color>;
-    final hasImage = w['hasImage'] as bool;
-    final symbol = w['symbol'] as String;
+    final imageUrl = w['imageUrl'] as String?;
+    final hasAsset = w['hasAsset'] as bool? ?? false;
+    final symbol = w['symbol'] as String? ?? 'ॐ';
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (hasImage)
+        if (imageUrl != null && imageUrl.isNotEmpty)
+          Image.network(
+            imageUrl,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: colors,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+            ),
+          )
+        else if (hasAsset)
           Image.asset('assets/images/deity_darshan.jpg', fit: BoxFit.cover)
         else
           Container(
@@ -216,7 +292,7 @@ class _WallpaperArt extends StatelessWidget {
             ),
           ),
         ),
-        if (!hasImage)
+        if ((imageUrl == null || imageUrl.isEmpty) && !hasAsset)
           Center(
             child: Text(
               symbol,
