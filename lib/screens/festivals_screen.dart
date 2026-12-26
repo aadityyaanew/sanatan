@@ -15,16 +15,65 @@ class FestivalsScreen extends ConsumerWidget {
     final festivalsAsync = ref.watch(festivalsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.pick('Hindu Festivals', 'हिन्दू पर्व एवं त्योहार')),
-      ),
-      body: festivalsAsync.when(
-        data: (festivals) => ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-          itemCount: festivals.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (_, index) {
-            final f = festivals[index];
+      body: SafeArea(
+        bottom: false,
+        child: festivalsAsync.when(
+          data: (festivals) => ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            itemCount: festivals.length + 1,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (_, index) {
+              if (index == 0) {
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF10B981), Color(0xFF047857)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.pick('Hindu Festivals', 'हिन्दू पर्व एवं त्योहार'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              strings.pick(
+                                'Upcoming vrat, tithi & reminders',
+                                'आगामी व्रत, तिथि एवं अनुस्मारक',
+                              ),
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.temple_hindu_rounded,
+                        size: 44,
+                        color: Colors.white38,
+                      ),
+                    ],
+                  ),
+                );
+              }
+              final f = festivals[index - 1];
             final daysAway = f.festivalDate.difference(DateTime.now()).inDays;
 
             return SpiritualCard(
@@ -39,13 +88,15 @@ class FestivalsScreen extends ConsumerWidget {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.saffronSoftBg(context),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF10B981), Color(0xFF047857)],
+                          ),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           DateFormat('dd MMM yyyy').format(f.festivalDate),
-                          style: TextStyle(
-                            color: AppColors.saffronColor(context),
+                          style: const TextStyle(
+                            color: Colors.white,
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
                           ),
@@ -134,6 +185,7 @@ class FestivalsScreen extends ConsumerWidget {
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
+        ),
       ),
     );
   }

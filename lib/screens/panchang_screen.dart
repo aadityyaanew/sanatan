@@ -24,26 +24,59 @@ class PanchangScreen extends ConsumerWidget {
             data: (p) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Vibrant Ocean-Blue Header Banner (Sanatan App Play Store style)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF3B82F6), Color(0xFF0E7490)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.formatFullDate(p.date),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 18,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              strings.localizePanchangText(
+                                  '${p.samvat} • ${p.paksha}'),
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.calendar_month_rounded,
+                        size: 46,
+                        color: Colors.white38,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 SpiritualCard(
-                  backgroundColor: AppColors.softCardBg(context),
+                  backgroundColor: AppColors.cardBg(context),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        strings.formatFullDate(p.date),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                          color: AppColors.saffronColor(context),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        strings.localizePanchangText(
-                            '${p.samvat} • ${p.paksha}'),
-                        style: TextStyle(color: AppColors.textMuted(context)),
-                      ),
-                      Divider(height: 24, color: AppColors.dividerColor(context)),
                       _PanchangRow(strings.tithi, p.tithi),
                       _PanchangRow(strings.nakshatra, p.nakshatra),
                       _PanchangRow(strings.yoga, p.yoga),

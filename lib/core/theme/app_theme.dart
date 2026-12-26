@@ -14,16 +14,16 @@ class AppColors {
   static const Color divider = Color(0xFFEBDCCB);
   static const Color success = Color(0xFF2E7D32);
 
-  // Crisp Obsidian-Gold (Dark Mode) palette
-  static const Color darkBackground = Color(0xFF0F0E12);
-  static const Color darkSurface = Color(0xFF1A181F);
-  static const Color darkCreamCard = Color(0xFF211E26);
-  static const Color darkGoldCard = Color(0xFF201D22);
-  static const Color darkText = Color(0xFFF5EFE6);
-  static const Color darkMutedText = Color(0xFFA8A0B0);
-  static const Color darkDivider = Color(0xFF2E2A36);
-  static const Color darkSaffron = Color(0xFFFF9E2C);
-  static const Color darkSaffronSoft = Color(0xFF332112);
+  // Kuku FM Black (Dark Mode) palette
+  static const Color darkBackground = Color(0xFF0A0A0A);
+  static const Color darkSurface = Color(0xFF141414);
+  static const Color darkCreamCard = Color(0xFF1C1C1C);
+  static const Color darkGoldCard = Color(0xFF1F1A14);
+  static const Color darkText = Color(0xFFFFFFFF);
+  static const Color darkMutedText = Color(0xFF9E9E9E);
+  static const Color darkDivider = Color(0xFF262626);
+  static const Color darkSaffron = Color(0xFFFF5722);
+  static const Color darkSaffronSoft = Color(0xFF2A160E);
 
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
@@ -178,8 +178,8 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: const Color(0xFF16141A),
-        indicatorColor: AppColors.darkSaffron.withValues(alpha: 0.18),
+        backgroundColor: const Color(0xFF0F0F0F),
+        indicatorColor: AppColors.darkSaffron.withValues(alpha: 0.16),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return GoogleFonts.plusJakartaSans(

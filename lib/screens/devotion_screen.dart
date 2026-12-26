@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import '../core/config/supabase_config.dart';
@@ -82,27 +83,102 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
     });
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.tabDevotion),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColors.saffronColor(context),
-          unselectedLabelColor: AppColors.textMuted(context),
-          indicatorColor: AppColors.saffronColor(context),
-          tabs: [
-            Tab(text: strings.mantras),
-            Tab(text: strings.bhajans),
-            Tab(text: strings.aartis),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            // Vibrant Magenta-Purple Header Banner (matches Home Screen)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF9C27B0), Color(0xFFE040FB)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            strings.tabDevotion,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            strings.pick(
+                              'Mantra • Bhajan • Aarti & 108 Japa',
+                              'मंत्र • भजन • आरती और 108 जप',
+                            ),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.self_improvement_rounded,
+                      size: 42,
+                      color: Colors.white38,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Pill-style Tab Bar
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.cardBg(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.dividerColor(context)),
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  labelColor: Colors.white,
+                  unselectedLabelColor: AppColors.textMuted(context),
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  dividerColor: Colors.transparent,
+                  indicator: BoxDecoration(
+                    color: AppColors.saffronColor(context),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  tabs: [
+                    Tab(text: strings.mantras),
+                    Tab(text: strings.bhajans),
+                    Tab(text: strings.aartis),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildDevotionalList(devotionalAsync, 'mantra', showJapa: true),
+                  _buildDevotionalList(devotionalAsync, 'bhajan'),
+                  _buildDevotionalList(devotionalAsync, 'aarti'),
+                ],
+              ),
+            ),
           ],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildDevotionalList(devotionalAsync, 'mantra', showJapa: true),
-          _buildDevotionalList(devotionalAsync, 'bhajan'),
-          _buildDevotionalList(devotionalAsync, 'aarti'),
-        ],
       ),
     );
   }
@@ -125,9 +201,13 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
                 title: strings.pick('108 Rudraksha Japa Mala', '108 रुद्राक्ष जप माला'),
                 tapLabel: strings.pick('Tap Bead', 'मनका जपें'),
                 onTapBead: () {
-                  setState(() {
-                    _japaCount = _japaCount >= 108 ? 1 : _japaCount + 1;
-                  });
+                  final next = _japaCount >= 108 ? 1 : _japaCount + 1;
+                  if (next == 108) {
+                    HapticFeedback.mediumImpact();
+                  } else {
+                    HapticFeedback.lightImpact();
+                  }
+                  setState(() => _japaCount = next);
                 },
                 onReset: () => setState(() => _japaCount = 0),
               ),
