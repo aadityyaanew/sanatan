@@ -14,57 +14,6 @@ class WallpapersScreen extends ConsumerStatefulWidget {
 }
 
 class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
-  static const List<Map<String, dynamic>> _fallbackWallpapers = [
-    {
-      'titleHi': 'महादेव दर्शन',
-      'titleEn': 'Mahadev Darshan',
-      'symbol': 'ॐ',
-      'colors': [Color(0xFF1A237E), Color(0xFF4A148C)],
-      'imageUrl': null,
-      'hasAsset': true,
-    },
-    {
-      'titleHi': 'श्री राम दरबार',
-      'titleEn': 'Shri Ram Darbar',
-      'symbol': 'राम',
-      'colors': [Color(0xFFBF360C), Color(0xFFF57C00)],
-      'imageUrl': null,
-      'hasAsset': false,
-    },
-    {
-      'titleHi': 'राधा-कृष्ण',
-      'titleEn': 'Radha Krishna',
-      'symbol': 'राधे',
-      'colors': [Color(0xFF0E7490), Color(0xFF3B82F6)],
-      'imageUrl': null,
-      'hasAsset': false,
-    },
-    {
-      'titleHi': 'हनुमान जी',
-      'titleEn': 'Hanuman Ji',
-      'symbol': 'जय श्री राम',
-      'colors': [Color(0xFF9B0000), Color(0xFFE65100)],
-      'imageUrl': null,
-      'hasAsset': false,
-    },
-    {
-      'titleHi': 'माँ दुर्गा',
-      'titleEn': 'Maa Durga',
-      'symbol': 'माँ',
-      'colors': [Color(0xFF880E4F), Color(0xFFE91E63)],
-      'imageUrl': null,
-      'hasAsset': false,
-    },
-    {
-      'titleHi': 'गणपति बप्पा',
-      'titleEn': 'Ganpati Bappa',
-      'symbol': 'ॐ गं',
-      'colors': [Color(0xFF047857), Color(0xFF10B981)],
-      'imageUrl': null,
-      'hasAsset': false,
-    },
-  ];
-
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
 
@@ -82,22 +31,18 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
           .select()
           .order('created_at', ascending: false);
       final list = List<Map<String, dynamic>>.from(rows as List);
-      if (list.isNotEmpty) {
-        _items = list.map((r) {
-          return {
-            'titleEn': r['title_en']?.toString() ?? 'Wallpaper',
-            'titleHi': r['title_hi']?.toString() ?? r['title_en']?.toString() ?? 'वॉलपेपर',
-            'symbol': r['symbol']?.toString() ?? 'ॐ',
-            'colors': const [Color(0xFF7C83FD), Color(0xFF4E54C8)],
-            'imageUrl': StorageConfig.resolveMediaUrl(r['image_url']?.toString()),
-            'hasAsset': false,
-          };
-        }).toList();
-      } else {
-        _items = _fallbackWallpapers;
-      }
+      _items = list.map((r) {
+        return {
+          'titleEn': r['title_en']?.toString() ?? 'Wallpaper',
+          'titleHi': r['title_hi']?.toString() ?? r['title_en']?.toString() ?? 'वॉलपेपर',
+          'symbol': r['symbol']?.toString() ?? 'ॐ',
+          'colors': const [Color(0xFF7C83FD), Color(0xFF4E54C8)],
+          'imageUrl': StorageConfig.resolveMediaUrl(r['image_url']?.toString()),
+          'hasAsset': false,
+        };
+      }).toList();
     } catch (_) {
-      _items = _fallbackWallpapers;
+      _items = [];
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -195,40 +140,105 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
     final strings = ref.watch(stringsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.pick('HD Deity Wallpapers', 'एचडी देवी-देवता वॉलपेपर')),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadWallpapers,
-              child: GridView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-                itemCount: _items.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.72,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            // Matching Purple-Blue Gradient Banner with integrated back button
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF7C83FD), Color(0xFF4E54C8)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                itemBuilder: (_, index) {
-                  final w = _items[index];
-                  final title =
-                      strings.pick(w['titleEn'] as String, w['titleHi'] as String);
-
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => _openPreview(context, w, title),
-                        child: _WallpaperArt(w: w, title: title),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
                       ),
                     ),
-                  );
-                },
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            strings.pick('HD Deity Wallpapers', 'एचडी देवी-देवता वॉलपेपर'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            strings.pick(
+                              'Tap any image to preview & share',
+                              'देखने और शेयर करने के लिए टैप करें',
+                            ),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.wallpaper_rounded,
+                      size: 36,
+                      color: Colors.white38,
+                    ),
+                  ],
+                ),
               ),
             ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : RefreshIndicator(
+                      onRefresh: _loadWallpapers,
+                      child: GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                        itemCount: _items.length,
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 0.72,
+                        ),
+                        itemBuilder: (_, index) {
+                          final w = _items[index];
+                          final title =
+                              strings.pick(w['titleEn'] as String, w['titleHi'] as String);
+
+                          return ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: () => _openPreview(context, w, title),
+                                child: _WallpaperArt(w: w, title: title),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

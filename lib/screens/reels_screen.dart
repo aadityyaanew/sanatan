@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
@@ -18,6 +19,7 @@ class ReelsScreen extends ConsumerStatefulWidget {
 class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   final PageController _pageCtrl = PageController();
   final Set<String> _likedIds = {};
+  final Map<int, VideoPlayerController> _controllerCache = {};
   List<Map<String, dynamic>> _reels = [];
   bool _loading = true;
   int _activeIndex = 0;
@@ -25,11 +27,45 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   @override
   void initState() {
     super.initState();
+    _loadLikedIds();
     _loadReels();
+  }
+
+  Future<void> _loadLikedIds() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList('liked_reel_ids') ?? const [];
+    if (mounted) {
+      setState(() => _likedIds.addAll(saved));
+    }
+  }
+
+  void _preloadAround(int index) {
+    for (final i in [index, index + 1, index - 1]) {
+      if (i < 0 || i >= _reels.length || _controllerCache.containsKey(i)) continue;
+      final url = StorageConfig.resolveMediaUrl(_reels[i]['video_url']?.toString());
+      if (url == null || url.isEmpty) continue;
+      final ctrl = VideoPlayerController.networkUrl(Uri.parse(url));
+      _controllerCache[i] = ctrl;
+      ctrl.initialize().then((_) {
+        ctrl.setLooping(true);
+        if (mounted) setState(() {});
+      }).catchError((_) {});
+    }
+    // Evict distant controllers to keep memory low
+    final toRemove = _controllerCache.keys
+        .where((k) => (k - index).abs() > 2)
+        .toList();
+    for (final k in toRemove) {
+      _controllerCache.remove(k)?.dispose();
+    }
   }
 
   @override
   void dispose() {
+    for (final ctrl in _controllerCache.values) {
+      ctrl.dispose();
+    }
+    _controllerCache.clear();
     _pageCtrl.dispose();
     super.dispose();
   }
@@ -46,6 +82,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
           _reels = List<Map<String, dynamic>>.from(rows as List);
           _loading = false;
         });
+        _preloadAround(_activeIndex);
       }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
@@ -66,6 +103,10 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
       }
       reel['likes_count'] = next;
     });
+
+    SharedPreferences.getInstance().then(
+      (prefs) => prefs.setStringList('liked_reel_ids', _likedIds.toList()),
+    );
 
     try {
       await Supabase.instance.client
@@ -136,7 +177,10 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
                       parent: PageScrollPhysics(),
                     ),
                     itemCount: _reels.length,
-                    onPageChanged: (i) => setState(() => _activeIndex = i),
+                    onPageChanged: (i) {
+                      setState(() => _activeIndex = i);
+                      _preloadAround(i);
+                    },
                     itemBuilder: (_, index) {
                       final reel = _reels[index];
                       final id = reel['id'].toString();
@@ -256,9 +300,12 @@ class _ReelPageItemState extends State<_ReelPageItem> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Video Player (tap anywhere to play/pause)
+        // Video Player (tap to play/pause, double-tap to like)
         GestureDetector(
           behavior: HitTestBehavior.opaque,
+          onDoubleTap: () {
+            if (!widget.liked) widget.onLike();
+          },
           onTap: () {
             if (_controller == null || !_initialized) return;
             if (_controller!.value.volume == 0) {
@@ -290,10 +337,28 @@ class _ReelPageItemState extends State<_ReelPageItem> {
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
-                          child: Text(
-                            _error!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.orangeAccent),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _error!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.orangeAccent),
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  setState(() => _error = null);
+                                  _initVideo();
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  side: const BorderSide(color: Colors.white38),
+                                ),
+                                icon: const Icon(Icons.refresh_rounded, size: 18),
+                                label: const Text('Retry'),
+                              ),
+                            ],
                           ),
                         ),
                       )
@@ -319,6 +384,53 @@ class _ReelPageItemState extends State<_ReelPageItem> {
                   color: Colors.white,
                   size: 40,
                 ),
+              ),
+            ),
+          ),
+
+        // Mute / Unmute badge
+        if (_initialized && _controller != null)
+          Positioned(
+            right: 16,
+            top: 48,
+            child: GestureDetector(
+              onTap: () {
+                final nextVol = _controller!.value.volume == 0 ? 1.0 : 0.0;
+                _controller!.setVolume(nextVol);
+                setState(() {});
+              },
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  _controller!.value.volume == 0
+                      ? Icons.volume_off_rounded
+                      : Icons.volume_up_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+            ),
+          ),
+
+        // Thin 2px playback progress bar at bottom
+        if (_initialized && _controller != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: VideoProgressIndicator(
+              _controller!,
+              allowScrubbing: false,
+              padding: EdgeInsets.zero,
+              colors: const VideoProgressColors(
+                playedColor: Color(0xFFFF5722),
+                bufferedColor: Colors.white24,
+                backgroundColor: Colors.white12,
               ),
             ),
           ),

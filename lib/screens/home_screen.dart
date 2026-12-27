@@ -4,11 +4,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/theme/app_theme.dart';
-import '../data/default_spiritual_data.dart';
 import '../providers/app_providers.dart';
 import '../widgets/sacred_icons.dart';
 import '../widgets/spiritual_widgets.dart';
+import 'japa_mala_screen.dart';
 import 'profile_screen.dart';
+import 'rashifal_screen.dart';
 import 'ringtones_screen.dart';
 import 'status_screen.dart';
 import 'wallpapers_screen.dart';
@@ -21,15 +22,7 @@ class HomeScreen extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final lang = ref.watch(languageProvider);
     final panchangAsync = ref.watch(todayPanchangProvider);
-    final horoscopeAsync = ref.watch(currentHoroscopeProvider);
     final shlokasAsync = ref.watch(gitaShlokasProvider);
-    final selectedRashiKey = ref.watch(selectedRashiProvider);
-    final profileAsync = ref.watch(userProfileProvider);
-
-    final rashiInfo = DefaultSpiritualData.allRashis.firstWhere(
-      (r) => r.key == selectedRashiKey,
-      orElse: () => DefaultSpiritualData.allRashis.first,
-    );
 
     return Scaffold(
       body: RefreshIndicator(
@@ -155,7 +148,7 @@ class HomeScreen extends ConsumerWidget {
                       padding: const EdgeInsets.only(left: 4),
                       constraints: const BoxConstraints(),
                       icon: Icon(
-                        Icons.help_outline_rounded,
+                        Icons.account_circle_outlined,
                         color: AppColors.textPrimary(context),
                         size: 26,
                       ),
@@ -198,12 +191,11 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _QuickActionPill(
-                          icon: Icons.play_arrow_rounded,
-                          label: strings.pick('Daily Darshan', 'दैनिक दर्शन'),
+                          icon: Icons.calendar_today_rounded,
+                          label: strings.pick('Daily Panchang', 'दैनिक पंचांग'),
                           bgColor: const Color(0xFFFFEFE6),
                           accentColor: const Color(0xFFE65100),
                           onTap: () {
-                            ref.read(devotionTabProvider.notifier).setTab(2);
                             ref.read(selectedTabProvider.notifier).setTab(2);
                           },
                         ),
@@ -213,88 +205,216 @@ class HomeScreen extends ConsumerWidget {
 
                   const SizedBox(height: 14),
 
-                  // Full-Width Featured Hero Banner (like WATCH NOW शिव सती)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          ref.read(devotionTabProvider.notifier).setTab(2);
-                          ref.read(selectedTabProvider.notifier).setTab(2);
-                        },
-                        child: SizedBox(
-                          height: 146,
-                          width: double.infinity,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Image.asset(
-                                'assets/images/deity_darshan.jpg',
-                                fit: BoxFit.cover,
+                  // Swipeable Hero Carousel: Morning Aarti + Shloka of the Day
+                  SizedBox(
+                    height: 158,
+                    child: PageView(
+                      controller: PageController(viewportFraction: 1.0),
+                      children: [
+                        // Slide 1: Morning Aarti
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                ref.read(devotionTabProvider.notifier).setTab(2);
+                                ref.read(selectedTabProvider.notifier).setTab(3);
+                              },
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Image.asset(
+                                    'assets/images/deity_darshan.jpg',
+                                    fit: BoxFit.cover,
+                                  ),
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Colors.black.withValues(alpha: 0.88),
+                                          Colors.black.withValues(alpha: 0.45),
+                                          Colors.black.withValues(alpha: 0.12),
+                                        ],
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                      ),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.all(18),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          strings.pick('WATCH NOW', 'आज का दर्शन'),
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 1.2,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          strings.pick(
+                                            'Morning Aarti',
+                                            'प्रातः आरती एवं दर्शन',
+                                          ),
+                                          style: const TextStyle(
+                                            color: Color(0xFFFFD54F),
+                                            fontSize: 26,
+                                            fontWeight: FontWeight.w800,
+                                            height: 1.15,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        panchangAsync.maybeWhen(
+                                          data: (p) => Text(
+                                            '${p.tithi} • ${p.nakshatra}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          orElse: () => const SizedBox.shrink(),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Container(
+                            ),
+                          ),
+                        ),
+                        // Slide 2: Shloka of the Day
+                        shlokasAsync.when(
+                          data: (list) {
+                            if (list.isEmpty) return const SizedBox.shrink();
+                            final dayOfYear = DateTime.now()
+                                .difference(DateTime(DateTime.now().year, 1, 0))
+                                .inDays;
+                            final shloka = list[dayOfYear % list.length];
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: Container(
                                 decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      Colors.black.withValues(alpha: 0.88),
-                                      Colors.black.withValues(alpha: 0.45),
-                                      Colors.black.withValues(alpha: 0.12),
-                                    ],
-                                    begin: Alignment.centerLeft,
-                                    end: Alignment.centerRight,
+                                  gradient: const LinearGradient(
+                                    colors: [Color(0xFF1A1A1A), Color(0xFF121212)],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: const Color(0xFF2A2A2A),
+                                    width: 1,
                                   ),
                                 ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.all(18),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
+                                child: Stack(
                                   children: [
-                                    Text(
-                                      strings.pick('WATCH NOW', 'आज का दर्शन'),
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1.2,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      strings.pick(
-                                        'Morning Aarti',
-                                        'प्रातः आरती एवं दर्शन',
-                                      ),
-                                      style: const TextStyle(
-                                        color: Color(0xFFFFD54F),
-                                        fontSize: 26,
-                                        fontWeight: FontWeight.w800,
-                                        height: 1.15,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    panchangAsync.maybeWhen(
-                                      data: (p) => Text(
-                                        '${p.tithi} • ${p.nakshatra}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
+                                    Positioned(
+                                      right: -10,
+                                      bottom: -18,
+                                      child: Text(
+                                        'ॐ',
+                                        style: TextStyle(
+                                          fontSize: 100,
+                                          color: Colors.white.withValues(alpha: 0.05),
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
-                                      orElse: () => const SizedBox.shrink(),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 10,
+                                                  vertical: 4,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.darkSaffronSoft,
+                                                  borderRadius: BorderRadius.circular(8),
+                                                ),
+                                                child: Text(
+                                                  '${strings.gitaVerseOfDay} • ${shloka.chapter}.${shloka.verse}',
+                                                  style: const TextStyle(
+                                                    color: AppColors.darkSaffron,
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 11,
+                                                  ),
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              GestureDetector(
+                                                onTap: () async {
+                                                  final meaning = lang == 'hi'
+                                                      ? shloka.meaningHi
+                                                      : shloka.meaningEn;
+                                                  final text =
+                                                      '🙏 *आज का श्लोक*\n\n${shloka.sanskrit}\n\n$meaning\n— भगवद्गीता ${shloka.chapter}.${shloka.verse}';
+                                                  final uri = Uri.parse(
+                                                    'https://wa.me/?text=${Uri.encodeComponent(text)}',
+                                                  );
+                                                  if (!await launchUrl(
+                                                    uri,
+                                                    mode: LaunchMode.externalApplication,
+                                                  )) {
+                                                    await SharePlus.instance.share(
+                                                      ShareParams(text: text),
+                                                    );
+                                                  }
+                                                },
+                                                child: SvgPicture.asset(
+                                                  'assets/icons/whatsapp.svg',
+                                                  width: 32,
+                                                  height: 32,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          Text(
+                                            shloka.sanskrit,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Color(0xFFFFD54F),
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.35,
+                                            ),
+                                          ),
+                                          Text(
+                                            strings.pick(shloka.meaningEn, shloka.meaningHi),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 12,
+                                              height: 1.3,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
+                            );
+                          },
+                          loading: () => const Center(child: CircularProgressIndicator()),
+                          error: (_, _) => const SizedBox.shrink(),
                         ),
-                      ),
+                      ],
                     ),
                   ),
 
@@ -333,19 +453,22 @@ class HomeScreen extends ConsumerWidget {
                         ],
                         onTap: () {
                           ref.read(devotionTabProvider.notifier).setTab(2);
-                          ref.read(selectedTabProvider.notifier).setTab(2);
+                          ref.read(selectedTabProvider.notifier).setTab(3);
                         },
                       ),
                       _GradientSevaCard(
-                        title: strings.pick('Mantra\nStuti', 'मंत्र, स्तुति\nसुने'),
-                        icon: Icons.self_improvement_rounded,
+                        title: strings.pick('108\nJapa Mala', '108\nजप माला'),
+                        icon: Icons.donut_large_rounded,
                         colors: const [
                           Color(0xFF9C27B0),
                           Color(0xFFE040FB),
                         ],
                         onTap: () {
-                          ref.read(devotionTabProvider.notifier).setTab(0);
-                          ref.read(selectedTabProvider.notifier).setTab(2);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const JapaMalaScreen(),
+                            ),
+                          );
                         },
                       ),
                       _GradientSevaCard(
@@ -365,12 +488,18 @@ class HomeScreen extends ConsumerWidget {
                       ),
                       _GradientSevaCard(
                         title: strings.pick('Today\nRashifal', 'आज का\nराशिफल'),
-                        icon: Icons.auto_awesome_rounded,
+                        icon: Icons.nights_stay_rounded,
                         colors: const [
                           Color(0xFF3B82F6),
                           Color(0xFF0E7490),
                         ],
-                        onTap: () => showRashiPickerSheet(context, ref),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const RashifalScreen(),
+                            ),
+                          );
+                        },
                       ),
                       _GradientSevaCard(
                         title: strings.pick('Vrat &\nFestivals', 'पर्व और\nत्यौहार'),
@@ -380,304 +509,12 @@ class HomeScreen extends ConsumerWidget {
                           Color(0xFF047857),
                         ],
                         onTap: () =>
-                            ref.read(selectedTabProvider.notifier).setTab(3),
+                            ref.read(selectedTabProvider.notifier).setTab(4),
                       ),
                     ],
                   ),
 
                   const SizedBox(height: 16),
-
-                  // Daily Darshan & Sankalpa Banner Card
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBg(context),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppColors.isDark(context)
-                            ? AppColors.darkDivider
-                            : AppColors.goldLight.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    child: Material(
-                      type: MaterialType.transparency,
-                      borderRadius: BorderRadius.circular(16),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () {
-                          ref.read(devotionTabProvider.notifier).setTab(2);
-                          ref.read(selectedTabProvider.notifier).setTab(2);
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Image.asset(
-                                  'assets/images/deity_darshan.jpg',
-                                  width: 60,
-                                  height: 60,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      strings.pick(
-                                        'Morning Darshan & Aarti',
-                                        'प्रातः दर्शन एवं आरती',
-                                      ),
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 15.5,
-                                        color: AppColors.textPrimary(context),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      strings.pick(
-                                        '108 Japa Mala, Mantras & Aartis',
-                                        '108 जप माला, मंत्र और आरती',
-                                      ),
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        color: AppColors.textMuted(context),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: AppColors.textMuted(context),
-                                size: 22,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Personalized Daily Rashi Fal
-                  SectionHeader(
-                    title: strings.dailyRashiFal,
-                    actionLabel: strings.pick('Change Rashi', 'राशि बदलें'),
-                    onAction: () => showRashiPickerSheet(context, ref),
-                  ),
-                  const SizedBox(height: 8),
-                  SpiritualCard(
-                    backgroundColor: AppColors.softCardBg(context),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 22,
-                              backgroundColor: AppColors.saffronSoftBg(context),
-                              child: Text(
-                                rashiInfo.symbol,
-                                style: const TextStyle(fontSize: 22),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${strings.pick(rashiInfo.nameEn, rashiInfo.nameHi)} (${rashiInfo.westernName})',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${rashiInfo.element} Element',
-                                    style: TextStyle(
-                                      color: AppColors.textMuted(context),
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        horoscopeAsync.when(
-                          data: (h) => Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                strings.pick(h.predictionEn, h.predictionHi),
-                                style:
-                                    const TextStyle(height: 1.5, fontSize: 14.5),
-                              ),
-                              const SizedBox(height: 12),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  Chip(
-                                    label: Text('Lucky No: ${h.luckyNumber}'),
-                                  ),
-                                  Chip(
-                                    label: Text('Color: ${h.luckyColor}'),
-                                  ),
-                                ],
-                              ),
-                                if (h.remedyEn.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  '${strings.pick('Remedy', 'उपाय')}: ${strings.pick(h.remedyEn, h.remedyHi)}',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.saffronColor(context),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          loading: () => const LinearProgressIndicator(),
-                          error: (e, _) => Text('Error: $e'),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  Divider(color: AppColors.dividerColor(context)),
-
-                  // Gita Shloka of the Day
-                  SectionHeader(
-                    title: strings.gitaVerseOfDay,
-                  ),
-                  const SizedBox(height: 8),
-                  shlokasAsync.when(
-                    data: (list) {
-                      if (list.isEmpty) return const SizedBox.shrink();
-                      final dayOfYear = DateTime.now()
-                          .difference(DateTime(DateTime.now().year, 1, 0))
-                          .inDays;
-                      final shloka = list[dayOfYear % list.length];
-                      return Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.isDark(context)
-                              ? AppColors.darkGoldCard
-                              : const Color(0xFFFFF8E7),
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: AppColors.isDark(context)
-                                ? AppColors.gold.withValues(alpha: 0.65)
-                                : AppColors.gold,
-                            width: 1.4,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.gold.withValues(
-                                alpha: AppColors.isDark(context) ? 0.08 : 0.12,
-                              ),
-                              blurRadius: 14,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.saffronSoftBg(context),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    'Chapter ${shloka.chapter}, Verse ${shloka.verse}',
-                                    style: TextStyle(
-                                      color: AppColors.saffronColor(context),
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                                Row(
-                                  children: [
-                                    BookmarkToggleButton(
-                                      itemType: 'shloka',
-                                      itemId: shloka.id,
-                                      title:
-                                          'Gita ${shloka.chapter}.${shloka.verse}',
-                                    ),
-                                    IconButton(
-                                      tooltip: 'WhatsApp',
-                                      icon: SvgPicture.asset(
-                                        'assets/icons/whatsapp.svg',
-                                        width: 22,
-                                        height: 22,
-                                      ),
-                                      onPressed: () async {
-                                        final meaning = lang == 'hi'
-                                            ? shloka.meaningHi
-                                            : shloka.meaningEn;
-                                        final text =
-                                            '🙏 *आज का श्लोक*\n\n${shloka.sanskrit}\n\n$meaning\n— भगवद्गीता ${shloka.chapter}.${shloka.verse}';
-                                        final uri = Uri.parse(
-                                          'https://wa.me/?text=${Uri.encodeComponent(text)}',
-                                        );
-                                        if (!await launchUrl(
-                                          uri,
-                                          mode: LaunchMode.externalApplication,
-                                        )) {
-                                          await SharePlus.instance.share(
-                                            ShareParams(text: text),
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              shloka.sanskrit,
-                              style: TextStyle(
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.w600,
-                                height: 1.55,
-                                color: AppColors.textPrimary(context),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              strings.pick(shloka.meaningEn, shloka.meaningHi),
-                              style: TextStyle(
-                                color: AppColors.textMuted(context),
-                                height: 1.45,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                    loading: () => const SizedBox.shrink(),
-                    error: (_, _) => const SizedBox.shrink(),
-                  ),
                 ],
               ),
             ),

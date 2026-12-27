@@ -1,13 +1,8 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:just_audio/just_audio.dart';
-import '../core/config/supabase_config.dart';
 import '../core/theme/app_theme.dart';
 import '../models/models.dart';
 import '../providers/app_providers.dart';
-import '../widgets/spiritual_widgets.dart';
 import 'audio_player_screen.dart';
 
 class DevotionScreen extends ConsumerStatefulWidget {
@@ -20,9 +15,6 @@ class DevotionScreen extends ConsumerStatefulWidget {
 class _DevotionScreenState extends ConsumerState<DevotionScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
-  final AudioPlayer _audioPlayer = AudioPlayer();
-  String? _playingId;
-  int _japaCount = 0;
 
   @override
   void initState() {
@@ -44,21 +36,17 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
   @override
   void dispose() {
     _tabController.dispose();
-    _audioPlayer.dispose();
     super.dispose();
   }
 
-  Future<void> _toggleAudio(DevotionalItemModel item) async {
+  Future<void> _openPlayer(DevotionalItemModel item) async {
     final strings = ref.read(stringsProvider);
-    await _audioPlayer.pause();
-    if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => AudioPlayerScreen(
           title: strings.pick(item.titleEn, item.titleHi),
           subtitle: item.deity,
           audioUrl: item.audioUrl,
-          lyrics: strings.pick(item.lyricsHi, item.lyricsHi),
           categoryLabel: item.category,
         ),
       ),
@@ -111,8 +99,8 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
                           const SizedBox(height: 2),
                           Text(
                             strings.pick(
-                              'Mantra • Bhajan • Aarti & 108 Japa',
-                              'मंत्र • भजन • आरती और 108 जप',
+                              'Mantra • Bhajan • Aarti',
+                              'मंत्र • भजन • आरती',
                             ),
                             style: const TextStyle(
                               color: Colors.white70,
@@ -164,7 +152,7 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
               child: TabBarView(
                 controller: _tabController,
                 children: [
-                  _buildDevotionalList(devotionalAsync, 'mantra', showJapa: true),
+                  _buildDevotionalList(devotionalAsync, 'mantra'),
                   _buildDevotionalList(devotionalAsync, 'bhajan'),
                   _buildDevotionalList(devotionalAsync, 'aarti'),
                 ],
@@ -178,244 +166,116 @@ class _DevotionScreenState extends ConsumerState<DevotionScreen>
 
   Widget _buildDevotionalList(
     AsyncValue<List<DevotionalItemModel>> itemsAsync,
-    String category, {
-    bool showJapa = false,
-  }) {
+    String category,
+  ) {
     final strings = ref.watch(stringsProvider);
+    final iconData = category == 'aarti'
+        ? Icons.local_fire_department_rounded
+        : category == 'bhajan'
+            ? Icons.music_note_rounded
+            : Icons.self_improvement_rounded;
+
     return itemsAsync.when(
       data: (items) {
         final filtered = items.where((i) => i.category == category).toList();
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-          children: [
-            if (showJapa) ...[
-              _JapaMalaRingCard(
-                count: _japaCount,
-                title: strings.pick('108 Rudraksha Japa Mala', '108 रुद्राक्ष जप माला'),
-                tapLabel: strings.pick('Tap Bead', 'मनका जपें'),
-                onTapBead: () {
-                  final next = _japaCount >= 108 ? 1 : _japaCount + 1;
-                  if (next == 108) {
-                    HapticFeedback.mediumImpact();
-                  } else {
-                    HapticFeedback.lightImpact();
-                  }
-                  setState(() => _japaCount = next);
-                },
-                onReset: () => setState(() => _japaCount = 0),
-              ),
-              const SizedBox(height: 14),
-            ],
-            ...filtered.map(
-              (item) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: SpiritualCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        if (filtered.isEmpty) {
+          return Center(
+            child: Text(
+              strings.pick('No tracks available yet.', 'अभी कोई ऑडियो उपलब्ध नहीं है।'),
+              style: TextStyle(color: AppColors.textMuted(context)),
+            ),
+          );
+        }
+
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          itemCount: filtered.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (_, idx) {
+            final item = filtered[idx];
+            return Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => _openPlayer(item),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBg(context),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.dividerColor(context)),
+                  ),
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  strings.pick(item.titleEn, item.titleHi),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                Text(
-                                  item.deity,
-                                  style: TextStyle(
-                                    color: AppColors.textMuted(context),
-                                    fontSize: 12.5,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Play audio',
-                            icon: Icon(
-                              _playingId == item.id
-                                  ? Icons.pause_circle_filled_rounded
-                                  : Icons.play_circle_fill_rounded,
-                              color: AppColors.saffronColor(context),
-                              size: 30,
-                            ),
-                            onPressed: () => _toggleAudio(item),
-                          ),
-                          BookmarkToggleButton(
-                            itemType: 'devotional',
-                            itemId: item.id,
-                            title: item.titleEn,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        item.lyricsSa,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          height: 1.6,
-                          fontWeight: FontWeight.w600,
+                      // Sleek Kuku FM-style Thumbnail Badge
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: AppColors.saffronSoftBg(context),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          iconData,
+                          color: AppColors.saffronColor(context),
+                          size: 26,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        item.meaningEn,
-                        style: TextStyle(
-                          color: AppColors.textMuted(context),
-                          height: 1.45,
+                      const SizedBox(width: 14),
+                      // Title & Deity
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.pick(item.titleEn, item.titleHi),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: AppColors.textPrimary(context),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15.5,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              item.deity,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: AppColors.textMuted(context),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Play Button
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: AppColors.saffronColor(context),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 24,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-          ],
+            );
+          },
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Error: $e')),
     );
   }
-}
-
-class _JapaMalaRingCard extends StatelessWidget {
-  final int count;
-  final String title;
-  final String tapLabel;
-  final VoidCallback onTapBead;
-  final VoidCallback onReset;
-
-  const _JapaMalaRingCard({
-    required this.count,
-    required this.title,
-    required this.tapLabel,
-    required this.onTapBead,
-    required this.onReset,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SpiritualCard(
-      backgroundColor: AppColors.softCardBg(context),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Reset mala',
-                onPressed: onReset,
-                icon: const Icon(Icons.refresh_rounded, size: 20),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          GestureDetector(
-            onTap: onTapBead,
-            child: SizedBox(
-              width: 148,
-              height: 148,
-              child: CustomPaint(
-                painter: _MalaRingPainter(progress: count / 108),
-                child: Center(
-                  child: Container(
-                    width: 88,
-                    height: 88,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.saffron, AppColors.saffronLight],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.goldLight, width: 1.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.saffron.withValues(alpha: 0.25),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '$count / 108',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          tapLabel,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MalaRingPainter extends CustomPainter {
-  final double progress;
-  _MalaRingPainter({required this.progress});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const totalBeads = 27;
-    final filledBeads = (progress.clamp(0.0, 1.0) * totalBeads).round();
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 10;
-
-    final filledPaint = Paint()..color = AppColors.saffron;
-    final emptyPaint = Paint()..color = AppColors.goldLight.withValues(alpha: 0.5);
-    final meruPaint = Paint()..color = AppColors.gold;
-
-    for (int i = 0; i < totalBeads; i++) {
-      final angle = (2 * math.pi * i) / totalBeads - math.pi / 2;
-      final pos = Offset(
-        center.dx + radius * math.cos(angle),
-        center.dy + radius * math.sin(angle),
-      );
-      final isMeru = i == 0;
-      canvas.drawCircle(
-        pos,
-        isMeru ? 6.0 : 4.2,
-        isMeru ? meruPaint : (i <= filledBeads && filledBeads > 0 ? filledPaint : emptyPaint),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _MalaRingPainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }

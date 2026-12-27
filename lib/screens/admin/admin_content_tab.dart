@@ -157,10 +157,12 @@ class _AdminContentTabState extends ConsumerState<AdminContentTab> {
     );
 
     final isEdit = existing != null;
+    bool uploading = false;
 
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
         title: Text('${isEdit ? 'Edit' : 'Add'} ${cfg.label}'),
         content: SingleChildScrollView(
           child: SizedBox(
@@ -210,8 +212,19 @@ class _AdminContentTabState extends ConsumerState<AdminContentTab> {
                           backgroundColor: AppColors.saffronColor(context),
                           foregroundColor: Colors.white,
                         ),
-                        icon: const Icon(Icons.upload_file_rounded),
-                        onPressed: () async {
+                        icon: uploading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.upload_file_rounded),
+                        onPressed: uploading
+                            ? null
+                            : () async {
                           final isImage = cfg.table == 'wallpapers';
                           final isVideo = cfg.table == 'reels';
                           final files = await FilePicker.pickFiles(
@@ -224,6 +237,7 @@ class _AdminContentTabState extends ConsumerState<AdminContentTab> {
                           if (files.isEmpty) return;
                           final file = files.first;
                           final bytes = await file.readAsBytes();
+                          setDialogState(() => uploading = true);
                           try {
                             final uri = Uri.parse(
                               '${SupabaseConfig.url}/functions/v1/upload-to-r2',
@@ -258,6 +272,8 @@ class _AdminContentTabState extends ConsumerState<AdminContentTab> {
                                 SnackBar(content: Text('Upload failed: $e')),
                               );
                             }
+                          } finally {
+                            setDialogState(() => uploading = false);
                           }
                         },
                       ),
@@ -278,7 +294,22 @@ class _AdminContentTabState extends ConsumerState<AdminContentTab> {
               backgroundColor: AppColors.saffronColor(context),
               foregroundColor: Colors.white,
             ),
-            onPressed: () async {
+            onPressed: uploading
+                ? null
+                : () async {
+              if (titleEnCtrl.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Title is required.')),
+                );
+                return;
+              }
+              if ((cfg.table == 'reels' || cfg.table == 'wallpapers') &&
+                  mediaCtrl.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please upload or enter a media URL first.')),
+                );
+                return;
+              }
               final payload = <String, dynamic>{
                 cfg.titleEnKey: titleEnCtrl.text.trim(),
                 cfg.titleHiKey: titleHiCtrl.text.trim(),
@@ -335,6 +366,7 @@ class _AdminContentTabState extends ConsumerState<AdminContentTab> {
             child: Text(isEdit ? 'Save Changes' : 'Create'),
           ),
         ],
+      ),
       ),
     );
 

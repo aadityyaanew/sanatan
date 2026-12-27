@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme/app_theme.dart';
-import '../data/default_spiritual_data.dart';
 import '../providers/app_providers.dart';
 import '../widgets/spiritual_widgets.dart';
 
@@ -12,8 +11,6 @@ class PanchangScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(stringsProvider);
     final panchangAsync = ref.watch(todayPanchangProvider);
-    final selectedRashi = ref.watch(selectedRashiProvider);
-    final horoscopeAsync = ref.watch(currentHoroscopeProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(strings.dailyPanchang)),
@@ -58,6 +55,17 @@ class PanchangScreen extends ConsumerWidget {
                                 color: Colors.white70,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              strings.pick(
+                                'Timings for New Delhi (IST)',
+                                'समय: नई दिल्ली (IST)',
+                              ),
+                              style: const TextStyle(
+                                color: Colors.white60,
+                                fontSize: 11.5,
                               ),
                             ),
                           ],
@@ -105,84 +113,6 @@ class PanchangScreen extends ConsumerWidget {
             ),
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => SpiritualCard(child: Text('Error: $e')),
-          ),
-          const SizedBox(height: 22),
-          SectionHeader(title: strings.dailyRashiFal),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 86,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: DefaultSpiritualData.allRashis.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, index) {
-                final r = DefaultSpiritualData.allRashis[index];
-                final isSelected = r.key == selectedRashi;
-                return InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () =>
-                      ref.read(selectedRashiProvider.notifier).setRashi(r.key),
-                  child: Container(
-                    width: 84,
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.saffronSoftBg(context)
-                          : AppColors.cardBg(context),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isSelected
-                            ? AppColors.saffronColor(context)
-                            : AppColors.dividerColor(context),
-                      ),
-                    ),
-                    padding: const EdgeInsets.all(8),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(r.symbol, style: const TextStyle(fontSize: 20)),
-                        const SizedBox(height: 4),
-                        Text(
-                          strings.pick(r.nameEn, r.nameHi),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: isSelected
-                                ? AppColors.saffronColor(context)
-                                : AppColors.textPrimary(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          horoscopeAsync.when(
-            data: (h) => SpiritualCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    strings.pick(h.predictionEn, h.predictionHi),
-                    style: const TextStyle(height: 1.55, fontSize: 14.5),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    '${strings.luckyNumber}: ${h.luckyNumber}  •  ${strings.luckyColor}: ${h.luckyColor}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textMuted(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            loading: () => const LinearProgressIndicator(),
-            error: (e, _) => Text('Error: $e'),
           ),
         ],
       ),

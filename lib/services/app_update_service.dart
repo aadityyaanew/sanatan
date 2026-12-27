@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:ota_update/ota_update.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -42,7 +43,7 @@ class AppUpdateService {
 
   /// Checks Supabase `app_versions` for a newer build and shows [AppUpdateDialog].
   Future<void> checkForUpdate(BuildContext context) async {
-    if (!Platform.isAndroid || _hasCheckedThisSession) return;
+    if (kIsWeb || !Platform.isAndroid || _hasCheckedThisSession) return;
     _hasCheckedThisSession = true;
 
     try {
