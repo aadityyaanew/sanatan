@@ -128,6 +128,9 @@ Deno.serve(async (req) => {
       m4a: 'audio/mp4',
       wav: 'audio/wav',
       ogg: 'audio/ogg',
+      mp4: 'video/mp4',
+      webm: 'video/webm',
+      mov: 'video/quicktime',
     };
     const contentType =
       (file.type && file.type !== 'application/octet-stream' ? file.type : mimeByExt[ext]) ||

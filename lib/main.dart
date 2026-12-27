@@ -9,6 +9,7 @@ import 'screens/devotion_screen.dart';
 import 'screens/festivals_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/panchang_screen.dart';
+import 'screens/reels_screen.dart';
 import 'services/app_update_service.dart';
 import 'services/notification_service.dart';
 
@@ -57,6 +58,7 @@ class MainShell extends ConsumerStatefulWidget {
 class _MainShellState extends ConsumerState<MainShell> {
   static const _screens = [
     HomeScreen(),
+    ReelsScreen(),
     PanchangScreen(),
     DevotionScreen(),
     FestivalsScreen(),
@@ -92,6 +94,12 @@ class _MainShellState extends ConsumerState<MainShell> {
           border: Border(top: BorderSide(color: AppColors.dividerColor(context))),
         ),
         child: NavigationBar(
+          height: 58,
+          backgroundColor: AppColors.isDark(context)
+              ? const Color(0xFF0A0A0A)
+              : Colors.white,
+          indicatorColor: Colors.transparent,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
           selectedIndex: currentIndex,
           onDestinationSelected: (idx) {
             ref.read(selectedTabProvider.notifier).setTab(idx);
@@ -101,6 +109,11 @@ class _MainShellState extends ConsumerState<MainShell> {
               icon: const Icon(Icons.home_outlined),
               selectedIcon: const Icon(Icons.home_rounded),
               label: strings.tabHome,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.play_circle_outline_rounded, size: 28),
+              selectedIcon: const Icon(Icons.play_circle_rounded, size: 28),
+              label: strings.pick('Reels', 'रील्स'),
             ),
             NavigationDestination(
               icon: const Icon(Icons.calendar_today_outlined),

@@ -77,6 +77,16 @@ const _adminTables = [
     mediaKey: 'audio_url',
     mediaLabel: 'Audio MP3 URL',
   ),
+  _AdminTableConfig(
+    table: 'reels',
+    label: 'Reels',
+    titleEnKey: 'title_en',
+    titleHiKey: 'title_hi',
+    bodyEnKey: 'caption',
+    bodyHiKey: 'caption',
+    mediaKey: 'video_url',
+    mediaLabel: 'Video URL (MP4)',
+  ),
 ];
 
 class AdminContentTab extends ConsumerStatefulWidget {
@@ -203,8 +213,13 @@ class _AdminContentTabState extends ConsumerState<AdminContentTab> {
                         icon: const Icon(Icons.upload_file_rounded),
                         onPressed: () async {
                           final isImage = cfg.table == 'wallpapers';
+                          final isVideo = cfg.table == 'reels';
                           final files = await FilePicker.pickFiles(
-                            type: isImage ? FileType.image : FileType.audio,
+                            type: isImage
+                                ? FileType.image
+                                : isVideo
+                                    ? FileType.video
+                                    : FileType.audio,
                           );
                           if (files.isEmpty) return;
                           final file = files.first;
