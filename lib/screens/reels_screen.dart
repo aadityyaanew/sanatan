@@ -17,18 +17,33 @@ class ReelsScreen extends ConsumerStatefulWidget {
 }
 
 class _ReelsScreenState extends ConsumerState<ReelsScreen> {
+  // Keep reels metadata in memory so re-entering the tab is instant on 4G.
+  static List<Map<String, dynamic>>? _cachedReels;
+
   final PageController _pageCtrl = PageController();
   final Set<String> _likedIds = {};
   final Map<int, VideoPlayerController> _controllerCache = {};
+  final Set<int> _initializing = {};
+  final Map<int, String> _errors = {};
+
   List<Map<String, dynamic>> _reels = [];
   bool _loading = true;
   int _activeIndex = 0;
+  bool _wasTabActive = false;
 
   @override
   void initState() {
     super.initState();
     _loadLikedIds();
-    _loadReels();
+    if (_cachedReels != null && _cachedReels!.isNotEmpty) {
+      _reels = List<Map<String, dynamic>>.from(_cachedReels!);
+      _loading = false;
+      _syncPlayback(0, isTabActive: ref.read(selectedTabProvider) == 1);
+      // Silently refresh list in background
+      _loadReels(silent: true);
+    } else {
+      _loadReels();
+    }
   }
 
   Future<void> _loadLikedIds() async {
@@ -39,24 +54,88 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     }
   }
 
-  void _preloadAround(int index) {
-    for (final i in [index, index + 1, index - 1]) {
-      if (i < 0 || i >= _reels.length || _controllerCache.containsKey(i)) continue;
-      final url = StorageConfig.resolveMediaUrl(_reels[i]['video_url']?.toString());
-      if (url == null || url.isEmpty) continue;
-      final ctrl = VideoPlayerController.networkUrl(Uri.parse(url));
-      _controllerCache[i] = ctrl;
-      ctrl.initialize().then((_) {
-        ctrl.setLooping(true);
-        if (mounted) setState(() {});
-      }).catchError((_) {});
+  Future<void> _ensureController(int index, {bool autoPlay = false}) async {
+    if (index < 0 || index >= _reels.length) return;
+    if (_controllerCache.containsKey(index)) {
+      final existing = _controllerCache[index]!;
+      if (existing.value.isInitialized) {
+        if (autoPlay) {
+          await existing.play();
+        } else {
+          await existing.pause();
+        }
+      }
+      return;
     }
-    // Evict distant controllers to keep memory low
+    if (_initializing.contains(index)) return;
+
+    final url = StorageConfig.resolveMediaUrl(_reels[index]['video_url']?.toString());
+    if (url == null || url.isEmpty) {
+      if (mounted) setState(() => _errors[index] = 'Missing video URL');
+      return;
+    }
+
+    _initializing.add(index);
+    _errors.remove(index);
+
+    final ctrl = VideoPlayerController.networkUrl(
+      Uri.parse(url),
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: false),
+    );
+    _controllerCache[index] = ctrl;
+
+    try {
+      await ctrl.initialize();
+      await ctrl.setLooping(true);
+      if (!mounted || !_controllerCache.containsKey(index)) {
+        ctrl.dispose();
+        return;
+      }
+      final isTabActive = ref.read(selectedTabProvider) == 1;
+      if (isTabActive && index == _activeIndex) {
+        try {
+          await ctrl.play();
+        } catch (_) {
+          await ctrl.setVolume(0);
+          await ctrl.play();
+        }
+      }
+      if (mounted) setState(() {});
+    } catch (e) {
+      _controllerCache.remove(index)?.dispose();
+      if (mounted) setState(() => _errors[index] = 'Could not load video');
+    } finally {
+      _initializing.remove(index);
+    }
+  }
+
+  void _syncPlayback(int activeIndex, {required bool isTabActive}) {
+    // Pause every non-active controller immediately so 4G bandwidth focuses on current reel.
+    for (final entry in _controllerCache.entries) {
+      final ctrl = entry.value;
+      if (!ctrl.value.isInitialized) continue;
+      if (isTabActive && entry.key == activeIndex) {
+        ctrl.play();
+      } else {
+        ctrl.pause();
+      }
+    }
+
+    // Load active reel FIRST; only after it resolves, prefetch the next reel.
+    _ensureController(activeIndex, autoPlay: isTabActive).then((_) {
+      if (!mounted) return;
+      if (activeIndex + 1 < _reels.length) {
+        _ensureController(activeIndex + 1, autoPlay: false);
+      }
+    });
+
+    // Evict far-away controllers to protect RAM and stop background downloads.
     final toRemove = _controllerCache.keys
-        .where((k) => (k - index).abs() > 2)
+        .where((k) => k < activeIndex - 1 || k > activeIndex + 2)
         .toList();
     for (final k in toRemove) {
       _controllerCache.remove(k)?.dispose();
+      _errors.remove(k);
     }
   }
 
@@ -70,22 +149,27 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
     super.dispose();
   }
 
-  Future<void> _loadReels() async {
-    setState(() => _loading = true);
+  Future<void> _loadReels({bool silent = false}) async {
+    if (!silent) setState(() => _loading = true);
     try {
       final rows = await Supabase.instance.client
           .from('reels')
           .select()
           .order('created_at', ascending: false);
+      final parsed = List<Map<String, dynamic>>.from(rows as List);
+      _cachedReels = parsed;
       if (mounted) {
+        final shouldSync = !silent || _reels.isEmpty;
         setState(() {
-          _reels = List<Map<String, dynamic>>.from(rows as List);
+          _reels = parsed;
           _loading = false;
         });
-        _preloadAround(_activeIndex);
+        if (shouldSync) {
+          _syncPlayback(_activeIndex, isTabActive: ref.read(selectedTabProvider) == 1);
+        }
       }
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && !silent) setState(() => _loading = false);
     }
   }
 
@@ -118,8 +202,8 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
 
   Future<void> _shareOnWhatsApp(String title, String? videoUrl) async {
     final text = videoUrl != null && videoUrl.isNotEmpty
-        ? '🙏 $title\n\n$videoUrl\n\nShared via Sanatan One'
-        : '🙏 $title\n\nShared via Sanatan One';
+        ? '🙏 $title\n\n$videoUrl\n\nShared via SanatanOne'
+        : '🙏 $title\n\nShared via SanatanOne';
     final waUri = Uri.parse(
       'https://wa.me/?text=${Uri.encodeComponent(text)}',
     );
@@ -130,6 +214,15 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final isReelsTab = ref.watch(selectedTabProvider) == 1;
+
+    if (isReelsTab != _wasTabActive) {
+      _wasTabActive = isReelsTab;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _reels.isNotEmpty) {
+          _syncPlayback(_activeIndex, isTabActive: isReelsTab);
+        }
+      });
+    }
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -179,7 +272,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
                     itemCount: _reels.length,
                     onPageChanged: (i) {
                       setState(() => _activeIndex = i);
-                      _preloadAround(i);
+                      _syncPlayback(i, isTabActive: isReelsTab);
                     },
                     itemBuilder: (_, index) {
                       final reel = _reels[index];
@@ -198,8 +291,12 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
                       final likes = (reel['likes_count'] as num?)?.toInt() ?? 0;
 
                       return _ReelPageItem(
-                        videoUrl: url,
-                        isActive: isReelsTab && index == _activeIndex,
+                        controller: _controllerCache[index],
+                        error: _errors[index],
+                        onRetry: () {
+                          _errors.remove(index);
+                          _syncPlayback(index, isTabActive: isReelsTab);
+                        },
                         title: title,
                         caption: caption,
                         liked: liked,
@@ -215,8 +312,9 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
 }
 
 class _ReelPageItem extends StatefulWidget {
-  final String? videoUrl;
-  final bool isActive;
+  final VideoPlayerController? controller;
+  final String? error;
+  final VoidCallback onRetry;
   final String title;
   final String caption;
   final bool liked;
@@ -225,8 +323,9 @@ class _ReelPageItem extends StatefulWidget {
   final VoidCallback onWhatsAppShare;
 
   const _ReelPageItem({
-    required this.videoUrl,
-    required this.isActive,
+    required this.controller,
+    required this.error,
+    required this.onRetry,
     required this.title,
     required this.caption,
     required this.liked,
@@ -240,63 +339,13 @@ class _ReelPageItem extends StatefulWidget {
 }
 
 class _ReelPageItemState extends State<_ReelPageItem> {
-  VideoPlayerController? _controller;
-  bool _initialized = false;
   bool _userPaused = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _initVideo();
-  }
-
-  @override
-  void didUpdateWidget(covariant _ReelPageItem oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (_controller != null && _initialized) {
-      if (widget.isActive && !_userPaused) {
-        _controller!.play();
-      } else {
-        _controller!.pause();
-      }
-    }
-  }
-
-  Future<void> _initVideo() async {
-    final url = widget.videoUrl;
-    if (url == null || url.isEmpty) {
-      if (mounted) setState(() => _error = 'Missing video URL');
-      return;
-    }
-    final ctrl = VideoPlayerController.networkUrl(Uri.parse(url));
-    _controller = ctrl;
-    try {
-      await ctrl.initialize();
-      await ctrl.setLooping(true);
-      if (widget.isActive) {
-        try {
-          await ctrl.play();
-        } catch (_) {
-          // Browser autoplay policy: start muted so video plays immediately
-          await ctrl.setVolume(0);
-          await ctrl.play();
-        }
-      }
-      if (mounted) setState(() => _initialized = true);
-    } catch (e) {
-      if (mounted) setState(() => _error = 'Video error: $e');
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
+    final ctrl = widget.controller;
+    final initialized = ctrl != null && ctrl.value.isInitialized;
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -307,33 +356,33 @@ class _ReelPageItemState extends State<_ReelPageItem> {
             if (!widget.liked) widget.onLike();
           },
           onTap: () {
-            if (_controller == null || !_initialized) return;
-            if (_controller!.value.volume == 0) {
-              _controller!.setVolume(1);
+            if (!initialized) return;
+            if (ctrl.value.volume == 0) {
+              ctrl.setVolume(1);
             }
-            if (_controller!.value.isPlaying) {
+            if (ctrl.value.isPlaying) {
               _userPaused = true;
-              _controller!.pause();
+              ctrl.pause();
             } else {
               _userPaused = false;
-              _controller!.play();
+              ctrl.play();
             }
             setState(() {});
           },
           child: Container(
             color: Colors.black,
-            child: _initialized && _controller != null
+            child: initialized
                 ? IgnorePointer(
                     child: FittedBox(
                       fit: BoxFit.cover,
                       child: SizedBox(
-                        width: _controller!.value.size.width,
-                        height: _controller!.value.size.height,
-                        child: VideoPlayer(_controller!),
+                        width: ctrl.value.size.width,
+                        height: ctrl.value.size.height,
+                        child: VideoPlayer(ctrl),
                       ),
                     ),
                   )
-                : _error != null
+                : widget.error != null
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
@@ -341,16 +390,13 @@ class _ReelPageItemState extends State<_ReelPageItem> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                _error!,
+                                widget.error!,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(color: Colors.orangeAccent),
                               ),
                               const SizedBox(height: 12),
                               OutlinedButton.icon(
-                                onPressed: () {
-                                  setState(() => _error = null);
-                                  _initVideo();
-                                },
+                                onPressed: widget.onRetry,
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: Colors.white,
                                   side: const BorderSide(color: Colors.white38),
@@ -368,8 +414,22 @@ class _ReelPageItemState extends State<_ReelPageItem> {
           ),
         ),
 
-        // Instagram-style translucent Play icon when paused
-        if (_initialized && _controller != null && (_userPaused || !_controller!.value.isPlaying))
+        // Live buffering spinner when 4G stalls mid-playback
+        if (initialized)
+          ValueListenableBuilder<VideoPlayerValue>(
+            valueListenable: ctrl,
+            builder: (_, value, _) {
+              if (!value.isBuffering) return const SizedBox.shrink();
+              return const IgnorePointer(
+                child: Center(
+                  child: CircularProgressIndicator(color: Colors.white70),
+                ),
+              );
+            },
+          ),
+
+        // Translucent Play icon when user explicitly pauses
+        if (initialized && _userPaused)
           IgnorePointer(
             child: Center(
               child: Container(
@@ -389,14 +449,14 @@ class _ReelPageItemState extends State<_ReelPageItem> {
           ),
 
         // Mute / Unmute badge
-        if (_initialized && _controller != null)
+        if (initialized)
           Positioned(
             right: 16,
             top: 48,
             child: GestureDetector(
               onTap: () {
-                final nextVol = _controller!.value.volume == 0 ? 1.0 : 0.0;
-                _controller!.setVolume(nextVol);
+                final nextVol = ctrl.value.volume == 0 ? 1.0 : 0.0;
+                ctrl.setVolume(nextVol);
                 setState(() {});
               },
               child: Container(
@@ -407,7 +467,7 @@ class _ReelPageItemState extends State<_ReelPageItem> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  _controller!.value.volume == 0
+                  ctrl.value.volume == 0
                       ? Icons.volume_off_rounded
                       : Icons.volume_up_rounded,
                   color: Colors.white,
@@ -418,13 +478,13 @@ class _ReelPageItemState extends State<_ReelPageItem> {
           ),
 
         // Thin 2px playback progress bar at bottom
-        if (_initialized && _controller != null)
+        if (initialized)
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
             child: VideoProgressIndicator(
-              _controller!,
+              ctrl,
               allowScrubbing: false,
               padding: EdgeInsets.zero,
               colors: const VideoProgressColors(

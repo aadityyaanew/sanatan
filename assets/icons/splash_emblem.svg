@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Clean 8-pointed sacred lotus star outline -->
+  <g fill="none" stroke="#FFD580" stroke-width="11" stroke-linejoin="round">
+    <rect x="46" y="46" width="164" height="164" rx="20" />
+    <rect x="46" y="46" width="164" height="164" rx="20" transform="rotate(45 128 128)" />
+  </g>
+  <!-- Solid espresso inner fill so overlapping strokes form a single clean lotus outline -->
+  <g fill="#1A0A04">
+    <rect x="51" y="51" width="154" height="154" rx="16" />
+    <rect x="51" y="51" width="154" height="154" rx="16" transform="rotate(45 128 128)" />
+  </g>
+  <!-- Centered golden Om with generous breathing room -->
+  <text
+    x="128"
+    y="156"
+    text-anchor="middle"
+    font-family="'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif"
+    font-size="92"
+    font-weight="700"
+    fill="#FFD580"
+  >ॐ</text>
+</svg>

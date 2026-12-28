@@ -37,7 +37,7 @@ class OfflineCacheService {
 
   Future<String> getThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_kThemeMode) ?? 'light';
+    return prefs.getString(_kThemeMode) ?? 'system';
   }
 
   Future<void> setThemeMode(String mode) async {

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/config/supabase_config.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/app_providers.dart';
+import '../services/device_media_service.dart';
 
 class WallpapersScreen extends ConsumerStatefulWidget {
   const WallpapersScreen({super.key});
@@ -47,8 +48,109 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
+  Future<void> _applyWallpaper(
+    BuildContext context,
+    String? imageUrl,
+    String title,
+    WallpaperTarget target,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (imageUrl == null || imageUrl.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No image file available for this wallpaper.')),
+      );
+      return;
+    }
+
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Applying wallpaper…'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+
+    try {
+      await DeviceMediaService.setWallpaperFromUrl(imageUrl, target);
+      final label = switch (target) {
+        WallpaperTarget.home => 'Home Screen',
+        WallpaperTarget.lock => 'Lock Screen',
+        WallpaperTarget.both => 'Home & Lock Screen',
+      };
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('"$title" set as $label wallpaper!'),
+          backgroundColor: AppColors.darkSaffron,
+        ),
+      );
+    } catch (e) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not set wallpaper: $e')),
+      );
+    }
+  }
+
+  void _showWallpaperTargetSheet(
+    BuildContext context,
+    String? imageUrl,
+    String title,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF141414),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
+              child: Text(
+                'Set Wallpaper',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.home_outlined, color: Colors.white),
+              title: const Text('Home Screen', style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _applyWallpaper(context, imageUrl, title, WallpaperTarget.home);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.lock_outline_rounded, color: Colors.white),
+              title: const Text('Lock Screen', style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _applyWallpaper(context, imageUrl, title, WallpaperTarget.lock);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.smartphone_rounded, color: Colors.white),
+              title: const Text('Both Screens', style: TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _applyWallpaper(context, imageUrl, title, WallpaperTarget.both);
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _openPreview(BuildContext context, Map<String, dynamic> w, String title) {
-    final colors = w['colors'] as List<Color>;
+    final imageUrl = w['imageUrl']?.toString();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -109,12 +211,7 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
                       child: ElevatedButton.icon(
                         onPressed: () {
                           Navigator.of(ctx).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('$title saved to wallpaper gallery.'),
-                              backgroundColor: colors.first,
-                            ),
-                          );
+                          _showWallpaperTargetSheet(context, imageUrl, title);
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.darkSaffron,
@@ -317,33 +414,15 @@ class _WallpaperArt extends StatelessWidget {
           left: 12,
           right: 12,
           bottom: 12,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.download_rounded,
-                  color: Colors.white,
-                  size: 16,
-                ),
-              ),
-            ],
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],

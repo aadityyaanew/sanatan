@@ -4,6 +4,7 @@ import '../core/theme/app_theme.dart';
 import '../data/default_spiritual_data.dart';
 import '../models/models.dart';
 import '../providers/app_providers.dart';
+import '../widgets/rashi_icons.dart';
 import '../widgets/spiritual_widgets.dart';
 
 class RashifalScreen extends ConsumerStatefulWidget {
@@ -161,9 +162,10 @@ class _RashifalScreenState extends ConsumerState<RashifalScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        rashi.symbol,
-                        style: const TextStyle(fontSize: 28),
+                      RashiIcon(
+                        rashiKey: rashi.key,
+                        size: 24,
+                        selected: isLastSelected,
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -220,13 +222,10 @@ class _RashifalScreenState extends ConsumerState<RashifalScreen> {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: AppColors.saffronSoftBg(context),
-                    child: Text(
-                      rashiInfo.symbol,
-                      style: const TextStyle(fontSize: 26),
-                    ),
+                  RashiIcon(
+                    rashiKey: rashiInfo.key,
+                    size: 28,
+                    selected: true,
                   ),
                   const SizedBox(width: 14),
                   Expanded(

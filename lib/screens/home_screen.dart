@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -7,6 +8,7 @@ import '../core/theme/app_theme.dart';
 import '../providers/app_providers.dart';
 import '../widgets/sacred_icons.dart';
 import '../widgets/spiritual_widgets.dart';
+import 'gita_screen.dart';
 import 'japa_mala_screen.dart';
 import 'profile_screen.dart';
 import 'rashifal_screen.dart';
@@ -205,12 +207,10 @@ class HomeScreen extends ConsumerWidget {
 
                   const SizedBox(height: 14),
 
-                  // Swipeable Hero Carousel: Morning Aarti + Shloka of the Day
-                  SizedBox(
+                  // Auto-sliding Hero Carousel: Morning Aarti + Shloka of the Day (+ future slides)
+                  _AutoHeroCarousel(
                     height: 158,
-                    child: PageView(
-                      controller: PageController(viewportFraction: 1.0),
-                      children: [
+                    slides: [
                         // Slide 1: Morning Aarti
                         ClipRRect(
                           borderRadius: BorderRadius.circular(18),
@@ -301,112 +301,184 @@ class HomeScreen extends ConsumerWidget {
                             final shloka = list[dayOfYear % list.length];
                             return ClipRRect(
                               borderRadius: BorderRadius.circular(18),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [Color(0xFF1A1A1A), Color(0xFF121212)],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(
-                                    color: const Color(0xFF2A2A2A),
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Stack(
-                                  children: [
-                                    Positioned(
-                                      right: -10,
-                                      bottom: -18,
-                                      child: Text(
-                                        'ॐ',
-                                        style: TextStyle(
-                                          fontSize: 100,
-                                          color: Colors.white.withValues(alpha: 0.05),
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const GitaScreen(),
+                                      ),
+                                    );
+                                  },
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          Color(0xFF8C2D05),
+                                          Color(0xFFC4510A),
+                                          Color(0xFF4D1503),
+                                        ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: const Color(0xFFFFD580)
+                                            .withValues(alpha: 0.45),
+                                        width: 1.2,
                                       ),
                                     ),
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Row(
+                                    child: Stack(
+                                      children: [
+                                        // Warm golden aura behind watermark
+                                        Positioned(
+                                          right: -30,
+                                          top: -30,
+                                          child: Container(
+                                            width: 140,
+                                            height: 140,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              gradient: RadialGradient(
+                                                colors: [
+                                                  const Color(0xFFFFD580)
+                                                      .withValues(alpha: 0.10),
+                                                  Colors.transparent,
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          right: 6,
+                                          bottom: -16,
+                                          child: Text(
+                                            'ॐ',
+                                            style: TextStyle(
+                                              fontSize: 96,
+                                              color: const Color(0xFFFFE59E)
+                                                  .withValues(alpha: 0.14),
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            16,
+                                            13,
+                                            14,
+                                            13,
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(
-                                                  horizontal: 10,
-                                                  vertical: 4,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: AppColors.darkSaffronSoft,
-                                                  borderRadius: BorderRadius.circular(8),
-                                                ),
-                                                child: Text(
-                                                  '${strings.gitaVerseOfDay} • ${shloka.chapter}.${shloka.verse}',
-                                                  style: const TextStyle(
-                                                    color: AppColors.darkSaffron,
-                                                    fontWeight: FontWeight.w700,
-                                                    fontSize: 11,
+                                              Row(
+                                                children: [
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets
+                                                            .symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 4,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(
+                                                              0xFFFFE59E)
+                                                          .withValues(
+                                                              alpha: 0.22),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              20),
+                                                      border: Border.all(
+                                                        color: const Color(
+                                                                0xFFFFE59E)
+                                                            .withValues(
+                                                                alpha: 0.45),
+                                                        width: 0.8,
+                                                      ),
+                                                    ),
+                                                    child: Text(
+                                                      '${strings.gitaVerseOfDay} • ${shloka.chapter}.${shloka.verse}',
+                                                      style: const TextStyle(
+                                                        color:
+                                                            Color(0xFFFFEEB1),
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        fontSize: 11,
+                                                      ),
+                                                    ),
                                                   ),
+                                                  const Spacer(),
+                                                  GestureDetector(
+                                                    onTap: () async {
+                                                      final meaning = lang ==
+                                                              'hi'
+                                                          ? shloka.meaningHi
+                                                          : shloka.meaningEn;
+                                                      final text =
+                                                          '🙏 *आज का श्लोक*\n\n${shloka.sanskrit}\n\n$meaning\n— भगवद्गीता ${shloka.chapter}.${shloka.verse}';
+                                                      final uri = Uri.parse(
+                                                        'https://wa.me/?text=${Uri.encodeComponent(text)}',
+                                                      );
+                                                      if (!await launchUrl(
+                                                        uri,
+                                                        mode: LaunchMode
+                                                            .externalApplication,
+                                                      )) {
+                                                        await SharePlus.instance
+                                                            .share(
+                                                          ShareParams(
+                                                              text: text),
+                                                        );
+                                                      }
+                                                    },
+                                                    child: SvgPicture.asset(
+                                                      'assets/icons/whatsapp.svg',
+                                                      width: 32,
+                                                      height: 32,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              Text(
+                                                shloka.sanskrit,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Color(0xFFFFEEB1),
+                                                  fontSize: 15.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  height: 1.35,
                                                 ),
                                               ),
-                                              const Spacer(),
-                                              GestureDetector(
-                                                onTap: () async {
-                                                  final meaning = lang == 'hi'
-                                                      ? shloka.meaningHi
-                                                      : shloka.meaningEn;
-                                                  final text =
-                                                      '🙏 *आज का श्लोक*\n\n${shloka.sanskrit}\n\n$meaning\n— भगवद्गीता ${shloka.chapter}.${shloka.verse}';
-                                                  final uri = Uri.parse(
-                                                    'https://wa.me/?text=${Uri.encodeComponent(text)}',
-                                                  );
-                                                  if (!await launchUrl(
-                                                    uri,
-                                                    mode: LaunchMode.externalApplication,
-                                                  )) {
-                                                    await SharePlus.instance.share(
-                                                      ShareParams(text: text),
-                                                    );
-                                                  }
-                                                },
-                                                child: SvgPicture.asset(
-                                                  'assets/icons/whatsapp.svg',
-                                                  width: 32,
-                                                  height: 32,
+                                              Text(
+                                                strings.pick(
+                                                  shloka.meaningEn,
+                                                  shloka.meaningHi,
+                                                ),
+                                                maxLines: 2,
+                                                overflow:
+                                                    TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: Colors.white
+                                                      .withValues(
+                                                          alpha: 0.92),
+                                                  fontSize: 12,
+                                                  height: 1.3,
+                                                  fontWeight:
+                                                      FontWeight.w500,
                                                 ),
                                               ),
                                             ],
                                           ),
-                                          Text(
-                                            shloka.sanskrit,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Color(0xFFFFD54F),
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w700,
-                                              height: 1.35,
-                                            ),
-                                          ),
-                                          Text(
-                                            strings.pick(shloka.meaningEn, shloka.meaningHi),
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Colors.white70,
-                                              fontSize: 12,
-                                              height: 1.3,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
+                                  ),
                                 ),
                               ),
                             );
@@ -414,8 +486,7 @@ class HomeScreen extends ConsumerWidget {
                           loading: () => const Center(child: CircularProgressIndicator()),
                           error: (_, _) => const SizedBox.shrink(),
                         ),
-                      ],
-                    ),
+                    ],
                   ),
 
                   const SizedBox(height: 16),
@@ -785,6 +856,116 @@ class _GradientSevaCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AutoHeroCarousel extends StatefulWidget {
+  final List<Widget> slides;
+  final double height;
+
+  const _AutoHeroCarousel({
+    required this.slides,
+    required this.height,
+  });
+
+  @override
+  State<_AutoHeroCarousel> createState() => _AutoHeroCarouselState();
+}
+
+class _AutoHeroCarouselState extends State<_AutoHeroCarousel> {
+  final PageController _controller = PageController();
+  Timer? _timer;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    if (widget.slides.length <= 1) return;
+    _timer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_controller.hasClients || widget.slides.length <= 1) {
+        return;
+      }
+      final next = (_index + 1) % widget.slides.length;
+      _controller.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _AutoHeroCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.slides.length != widget.slides.length) {
+      if (_index >= widget.slides.length) _index = 0;
+      _startTimer();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: widget.height,
+      child: Stack(
+        children: [
+          NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              if (n is ScrollStartNotification && n.dragDetails != null) {
+                _timer?.cancel();
+              } else if (n is ScrollEndNotification) {
+                _startTimer();
+              }
+              return false;
+            },
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: widget.slides.length,
+              onPageChanged: (i) => setState(() => _index = i),
+              itemBuilder: (_, i) => widget.slides[i],
+            ),
+          ),
+          if (widget.slides.length > 1)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 8,
+              child: IgnorePointer(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(widget.slides.length, (i) {
+                    final active = i == _index;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 260),
+                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                      width: active ? 16 : 5,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: active
+                            ? const Color(0xFFFFEEB1)
+                            : Colors.white.withValues(alpha: 0.38),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

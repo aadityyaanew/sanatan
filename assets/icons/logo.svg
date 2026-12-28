@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#4A1B08" />
+      <stop offset="100%" stop-color="#1A0A04" />
+    </linearGradient>
+    <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE680" />
+      <stop offset="50%" stop-color="#F7C948" />
+      <stop offset="100%" stop-color="#D99B1E" />
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="118" fill="url(#bg)" stroke="url(#goldRing)" stroke-width="10" />
+  <text
+    x="128"
+    y="169"
+    text-anchor="middle"
+    font-family="'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif"
+    font-size="124"
+    font-weight="700"
+    fill="#FFD580"
+  >ॐ</text>
+</svg>

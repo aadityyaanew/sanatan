@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/theme/app_theme.dart';
 import '../data/default_spiritual_data.dart';
 import '../providers/app_providers.dart';
@@ -131,17 +132,110 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _iconBox(BuildContext context, IconData icon) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: AppColors.isDark(context)
-            ? const Color(0xFF1E1E1E)
-            : AppColors.saffronSoftBg(context),
-        borderRadius: BorderRadius.circular(10),
+  Future<void> _showLanguageSheet(String currentLang) async {
+    final isDark = AppColors.isDark(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF141414) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      child: Icon(icon, size: 19, color: AppColors.saffronColor(context)),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
+              child: Text(
+                'Change Language',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+            ),
+            ListTile(
+              title: const Text('English'),
+              trailing: currentLang == 'en'
+                  ? const Icon(Icons.check_rounded, color: Color(0xFFFF6D00))
+                  : null,
+              onTap: () {
+                ref.read(languageProvider.notifier).setLanguage('en');
+                Navigator.of(ctx).pop();
+              },
+            ),
+            ListTile(
+              title: const Text('हिन्दी (Hindi)'),
+              trailing: currentLang == 'hi'
+                  ? const Icon(Icons.check_rounded, color: Color(0xFFFF6D00))
+                  : null,
+              onTap: () {
+                ref.read(languageProvider.notifier).setLanguage('hi');
+                Navigator.of(ctx).pop();
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showThemeSheet(ThemeMode currentMode) async {
+    final isDark = AppColors.isDark(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF141414) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
+              child: Text(
+                'Appearance',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.dark_mode_outlined),
+              title: const Text('Dark'),
+              trailing: currentMode == ThemeMode.dark
+                  ? const Icon(Icons.check_rounded, color: Color(0xFFFF6D00))
+                  : null,
+              onTap: () {
+                ref.read(themeModeProvider.notifier).setThemeMode(ThemeMode.dark);
+                Navigator.of(ctx).pop();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.light_mode_outlined),
+              title: const Text('Light'),
+              trailing: currentMode == ThemeMode.light
+                  ? const Icon(Icons.check_rounded, color: Color(0xFFFF6D00))
+                  : null,
+              onTap: () {
+                ref.read(themeModeProvider.notifier).setThemeMode(ThemeMode.light);
+                Navigator.of(ctx).pop();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.brightness_auto_outlined),
+              title: const Text('System Default'),
+              trailing: currentMode == ThemeMode.system
+                  ? const Icon(Icons.check_rounded, color: Color(0xFFFF6D00))
+                  : null,
+              onTap: () {
+                ref.read(themeModeProvider.notifier).setThemeMode(ThemeMode.system);
+                Navigator.of(ctx).pop();
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
     );
   }
 
@@ -156,161 +250,162 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final user = ref.read(repositoryProvider).currentUser;
     final bookmarkCount = bookmarksAsync.value?.length ?? 0;
 
+    final isDark = AppColors.isDark(context);
+    final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+    final fgColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF111111);
+    final mutedColor = isDark ? const Color(0xFF9E9E9E) : const Color(0xFF6B6B6B);
+    const accentOrange = Color(0xFFFF6D00);
+
     final rashiInfo = DefaultSpiritualData.allRashis.firstWhere(
       (r) => r.key == selectedRashi,
       orElse: () => DefaultSpiritualData.allRashis.first,
     );
-    final displayName = user == null
-        ? strings.devotee
-        : (profileAsync.value?.displayName ?? strings.devotee);
+
+    final themeLabel = switch (themeMode) {
+      ThemeMode.dark => strings.pick('Dark', 'डार्क'),
+      ThemeMode.light => strings.pick('Light', 'लाइट'),
+      ThemeMode.system => strings.pick('System Default', 'सिस्टम'),
+    };
 
     return Scaffold(
+      backgroundColor: bgColor,
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 40),
           children: [
-            // Flat Minimal Kuku FM Top Bar
-            Row(
-              children: [
-                IconButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: Icon(
-                    Icons.arrow_back_rounded,
-                    color: AppColors.textPrimary(context),
-                  ),
-                ),
-                Text(
-                  strings.profileAndSettings,
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Flat Profile Identity directly on #0A0A0A
-            Row(
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: AppColors.saffronSoftBg(context),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.saffronColor(context),
-                      width: 1.6,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    'ॐ',
-                    style: TextStyle(
-                      color: AppColors.saffronColor(context),
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        displayName,
-                        style: TextStyle(
-                          color: AppColors.textPrimary(context),
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        user == null
-                            ? strings.pick('Guest Mode • Sign in to sync', 'अतिथि मोड • सिंक के लिए साइन इन करें')
-                            : (user.email ?? ''),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.textMuted(context),
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-
-            // 3-Column Compact Dark Stats Strip (Kuku FM style)
-            Row(
-              children: [
-                Expanded(
-                  child: _StatTile(
-                    value: '$_malasCompleted',
-                    label: strings.pick('Malas', 'मालाएँ'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _StatTile(
-                    value: '$bookmarkCount',
-                    label: strings.pick('Saved', 'सहेजे गए'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _StatTile(
-                    value: rashiInfo.symbol,
-                    label: strings.pick(rashiInfo.nameEn, rashiInfo.nameHi),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-
-            // Account Action Buttons
-            if (user == null && !_showAuthForm) ...[
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.saffronColor(context),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                onPressed: () => setState(() => _showAuthForm = true),
-                child: Text(
-                  strings.pick('Sign In / Create Account', 'साइन इन / खाता बनाएँ'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                ),
+            // Minimal Back Arrow Header
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: Icon(Icons.arrow_back_rounded, color: fgColor, size: 26),
               ),
-              const SizedBox(height: 10),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.isDark(context)
-                      ? const Color(0xFF1A1A1A)
-                      : AppColors.creamCard,
-                  foregroundColor: AppColors.textPrimary(context),
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: AppColors.dividerColor(context)),
-                  ),
-                ),
-                icon: const Icon(Icons.g_mobiledata_rounded, size: 24),
-                label: const Text(
-                  'Continue with Google',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                onPressed: _busy
+            ),
+
+            // Section: My Profile
+            _SectionHeading(
+              title: strings.pick('My Profile', 'मेरी प्रोफ़ाइल'),
+              color: fgColor,
+            ),
+
+            // Language Quick Switch (matches reference top switch row)
+            _SettingsRow(
+              icon: Icons.flag_outlined,
+              label: strings.pick(
+                'Use app in Hindi',
+                'ऐप का उपयोग अंग्रेज़ी में करें',
+              ),
+              fgColor: fgColor,
+              mutedColor: mutedColor,
+              trailing: Switch.adaptive(
+                value: lang == 'hi',
+                activeThumbColor: Colors.white,
+                activeTrackColor: accentOrange,
+                inactiveThumbColor: Colors.white,
+                inactiveTrackColor:
+                    isDark ? const Color(0xFF3A3A3A) : const Color(0xFFD0D0D0),
+                onChanged: (isHi) {
+                  ref
+                      .read(languageProvider.notifier)
+                      .setLanguage(isHi ? 'hi' : 'en');
+                },
+              ),
+              onTap: () {
+                ref
+                    .read(languageProvider.notifier)
+                    .setLanguage(lang == 'hi' ? 'en' : 'hi');
+              },
+            ),
+
+            _SettingsRow(
+              icon: Icons.translate_outlined,
+              label: strings.pick('Change Language', 'भाषा बदलें'),
+              subtitle: lang == 'hi' ? 'हिन्दी' : 'English',
+              fgColor: fgColor,
+              mutedColor: mutedColor,
+              onTap: () => _showLanguageSheet(lang),
+            ),
+
+            _SettingsRow(
+              icon: Icons.nights_stay_outlined,
+              label: strings.pick('Your Rashi', 'आपकी राशि'),
+              subtitle:
+                  '${strings.pick(rashiInfo.nameEn, rashiInfo.nameHi)} · ${rashiInfo.westernName}',
+              fgColor: fgColor,
+              mutedColor: mutedColor,
+              onTap: () => showRashiPickerSheet(context, ref),
+            ),
+
+            _SettingsRow(
+              icon: Icons.notifications_outlined,
+              label: strings.pick('Notifications', 'सूचनाएँ (6:00 AM)'),
+              fgColor: fgColor,
+              mutedColor: mutedColor,
+              trailing: Switch.adaptive(
+                value: _notifEnabled,
+                activeThumbColor: Colors.white,
+                activeTrackColor: accentOrange,
+                inactiveThumbColor: Colors.white,
+                inactiveTrackColor:
+                    isDark ? const Color(0xFF3A3A3A) : const Color(0xFFD0D0D0),
+                onChanged: (v) async {
+                  setState(() => _notifEnabled = v);
+                  await ref
+                      .read(offlineCacheProvider)
+                      .setNotificationsEnabled(v);
+                  await ref
+                      .read(repositoryProvider)
+                      .updateProfile(notificationsEnabled: v);
+                  if (v) {
+                    await NotificationService.instance.requestPermissions();
+                    await NotificationService.instance
+                        .scheduleDailyPanchangReminder(
+                      hour: 6,
+                      minute: 0,
+                      rashiName: rashiInfo.nameEn,
+                    );
+                  } else {
+                    await NotificationService.instance.cancelAll();
+                  }
+                },
+              ),
+              onTap: null,
+            ),
+
+            _SettingsRow(
+              icon: Icons.bookmark_border_rounded,
+              label: strings.pick('My Sadhana & Saved', 'साधना और सहेजे गए'),
+              subtitle: '$_malasCompleted Malas • $bookmarkCount Saved',
+              fgColor: fgColor,
+              mutedColor: mutedColor,
+              onTap: null,
+              showChevron: false,
+            ),
+
+            const SizedBox(height: 18),
+
+            // Section: Account
+            _SectionHeading(
+              title: strings.pick('Account', 'खाता'),
+              color: fgColor,
+            ),
+
+            if (user == null && !_showAuthForm) ...[
+              _SettingsRow(
+                icon: Icons.person_outline_rounded,
+                label: strings.pick('Sign In / Create Account', 'साइन इन / खाता बनाएँ'),
+                subtitle: strings.pick('Guest mode • Sync bookmarks', 'अतिथि मोड'),
+                fgColor: fgColor,
+                mutedColor: mutedColor,
+                onTap: () => setState(() => _showAuthForm = true),
+              ),
+              _SettingsRow(
+                icon: Icons.g_mobiledata_rounded,
+                label: 'Continue with Google',
+                fgColor: fgColor,
+                mutedColor: mutedColor,
+                onTap: _busy
                     ? null
                     : () async {
                         final messenger = ScaffoldMessenger.of(context);
@@ -329,7 +424,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       },
               ),
             ] else if (user == null && _showAuthForm) ...[
-              SpiritualCard(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -338,13 +434,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       children: [
                         Text(
                           _isSignUp ? 'Create Account' : 'Sign In',
-                          style: const TextStyle(
+                          style: TextStyle(
+                            color: fgColor,
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 20),
+                          icon: Icon(Icons.close_rounded, color: mutedColor, size: 20),
                           onPressed: () => setState(() => _showAuthForm = false),
                         ),
                       ],
@@ -370,20 +467,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const SizedBox(height: 14),
                     FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.saffronColor(context),
-                        foregroundColor: Colors.white,
+                        backgroundColor: fgColor,
+                        foregroundColor: bgColor,
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                       onPressed: _busy ? null : _submitAuth,
                       child: _busy
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
-                                color: Colors.white,
+                                color: bgColor,
                                 strokeWidth: 2,
                               ),
                             )
@@ -395,206 +492,103 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         _isSignUp
                             ? 'Already have an account? Sign In'
                             : 'New here? Create an account',
+                        style: TextStyle(color: mutedColor),
                       ),
                     ),
                   ],
                 ),
               ),
             ] else ...[
-              if (profileAsync.value?.isAdmin == true) ...[
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.saffronColor(context),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.admin_panel_settings_outlined),
-                  label: Text(
-                    strings.adminPanel,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  onPressed: () {
+              _SettingsRow(
+                icon: Icons.verified_user_outlined,
+                label: profileAsync.value?.displayName ?? strings.devotee,
+                subtitle: user?.email ?? '',
+                fgColor: fgColor,
+                mutedColor: mutedColor,
+                onTap: null,
+                showChevron: false,
+              ),
+              if (profileAsync.value?.isAdmin == true)
+                _SettingsRow(
+                  icon: Icons.admin_panel_settings_outlined,
+                  label: strings.adminPanel,
+                  fgColor: fgColor,
+                  mutedColor: mutedColor,
+                  onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const AdminScreen()),
                     );
                   },
                 ),
-                const SizedBox(height: 10),
-              ],
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.isDark(context)
-                      ? const Color(0xFF1A1A1A)
-                      : AppColors.creamCard,
-                  foregroundColor: AppColors.textPrimary(context),
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: AppColors.dividerColor(context)),
-                  ),
-                ),
-                icon: const Icon(Icons.logout_rounded, size: 19),
-                label: const Text(
-                  'Sign Out',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                onPressed: () async {
+              _SettingsRow(
+                icon: Icons.logout_rounded,
+                label: strings.pick('Sign Out', 'साइन आउट'),
+                fgColor: fgColor,
+                mutedColor: mutedColor,
+                onTap: () async {
                   await ref.read(repositoryProvider).signOut();
                   ref.invalidate(userProfileProvider);
                 },
               ),
+              _SettingsRow(
+                icon: Icons.delete_outline_rounded,
+                label: strings.pick('Delete Account', 'खाता हटाएँ'),
+                fgColor: Colors.redAccent,
+                mutedColor: mutedColor,
+                onTap: _confirmDeleteAccount,
+              ),
             ],
 
-            const SizedBox(height: 22),
-            SectionHeader(title: strings.pick('Preferences', 'प्राथमिकताएँ')),
-            const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.cardBg(context),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.dividerColor(context)),
-              ),
-              child: Material(
-                type: MaterialType.transparency,
-                borderRadius: BorderRadius.circular(18),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                children: [
-                  ListTile(
-                    leading: _iconBox(context, Icons.nights_stay_rounded),
-                    title: Text(strings.selectRashi),
-                    subtitle: Text('${rashiInfo.nameEn} (${rashiInfo.westernName})'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => showRashiPickerSheet(context, ref),
-                  ),
-                  Divider(height: 1, color: AppColors.dividerColor(context)),
-                  ListTile(
-                    leading: _iconBox(context, Icons.translate_rounded),
-                    title: Text(strings.pick('Language', 'भाषा')),
-                    subtitle: Text(lang == 'hi' ? 'हिन्दी (Hindi)' : 'English'),
-                    trailing: SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'en', label: Text('EN')),
-                        ButtonSegment(value: 'hi', label: Text('हिं')),
-                      ],
-                      selected: {lang},
-                      onSelectionChanged: (s) {
-                        ref
-                            .read(languageProvider.notifier)
-                            .setLanguage(s.first);
-                      },
-                    ),
-                  ),
-                  Divider(height: 1, color: AppColors.dividerColor(context)),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            _iconBox(
-                              context,
-                              themeMode == ThemeMode.dark
-                                  ? Icons.dark_mode_rounded
-                                  : Icons.light_mode_rounded,
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Text(
-                                strings.pick('Appearance', 'थीम (रंग-रूप)'),
-                                style: Theme.of(context).textTheme.bodyLarge,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: SegmentedButton<ThemeMode>(
-                            segments: [
-                              ButtonSegment(
-                                value: ThemeMode.light,
-                                icon: const Icon(Icons.light_mode_outlined, size: 16),
-                                label: Text(strings.pick('Light', 'लाइट')),
-                              ),
-                              ButtonSegment(
-                                value: ThemeMode.dark,
-                                icon: const Icon(Icons.dark_mode_outlined, size: 16),
-                                label: Text(strings.pick('Dark', 'डार्क')),
-                              ),
-                              ButtonSegment(
-                                value: ThemeMode.system,
-                                icon: const Icon(Icons.brightness_auto_outlined, size: 16),
-                                label: Text(strings.pick('Auto', 'ऑटो')),
-                              ),
-                            ],
-                            selected: {themeMode},
-                            onSelectionChanged: (s) {
-                              ref
-                                  .read(themeModeProvider.notifier)
-                                  .setThemeMode(s.first);
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Divider(height: 1, color: AppColors.dividerColor(context)),
-                  SwitchListTile(
-                    secondary: _iconBox(context, Icons.notifications_active_outlined),
-                    activeThumbColor: AppColors.saffronColor(context),
-                    title: Text(strings.pick(
-                      'Daily 6:00 AM Reminder',
-                      'दैनिक सुबह 6 बजे रिमाइंडर',
-                    )),
-                    value: _notifEnabled,
-                    onChanged: (v) async {
-                      setState(() => _notifEnabled = v);
-                      await ref
-                          .read(offlineCacheProvider)
-                          .setNotificationsEnabled(v);
-                      await ref
-                          .read(repositoryProvider)
-                          .updateProfile(notificationsEnabled: v);
-                      if (v) {
-                        await NotificationService.instance.requestPermissions();
-                        await NotificationService.instance
-                            .scheduleDailyPanchangReminder(
-                          hour: 6,
-                          minute: 0,
-                          rashiName: rashiInfo.nameEn,
-                        );
-                      } else {
-                        await NotificationService.instance.cancelAll();
-                      }
-                    },
-                  ),
-                ],
-                ),
-              ),
+            const SizedBox(height: 18),
+
+            // Section: Customize App
+            _SectionHeading(
+              title: strings.pick('Customize App', 'ऐप सेटिंग्स'),
+              color: fgColor,
             ),
 
-            if (user != null) ...[
-              const SizedBox(height: 18),
-              Center(
-                child: TextButton.icon(
-                  onPressed: _confirmDeleteAccount,
-                  icon: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 18,
-                    color: Colors.red.shade400,
-                  ),
-                  label: Text(
-                    strings.pick('Delete Account', 'खाता हटाएँ'),
-                    style: TextStyle(color: Colors.red.shade400),
-                  ),
-                ),
-              ),
-            ],
+            _SettingsRow(
+              icon: Icons.contrast_outlined,
+              label: strings.pick('Appearance', 'थीम (डार्क / लाइट)'),
+              subtitle: themeLabel,
+              fgColor: fgColor,
+              mutedColor: mutedColor,
+              onTap: () => _showThemeSheet(themeMode),
+            ),
+
+            const SizedBox(height: 18),
+
+            // Section: Support
+            _SectionHeading(
+              title: strings.pick('Support', 'सहायता'),
+              color: fgColor,
+            ),
+
+            _SettingsRow(
+              icon: Icons.chat_bubble_outline_rounded,
+              label: strings.pick('Help and Support', 'मदद और सहायता'),
+              fgColor: fgColor,
+              mutedColor: mutedColor,
+              onTap: () {
+                launchUrl(
+                  Uri.parse('https://sanatanone.in/about'),
+                  mode: LaunchMode.externalApplication,
+                );
+              },
+            ),
+
+            _SettingsRow(
+              icon: Icons.privacy_tip_outlined,
+              label: strings.pick('Privacy Policy', 'गोपनीयता नीति'),
+              fgColor: fgColor,
+              mutedColor: mutedColor,
+              onTap: () {
+                launchUrl(
+                  Uri.parse('https://sanatanone.in/privacy'),
+                  mode: LaunchMode.externalApplication,
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -602,43 +596,97 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 }
 
-class _StatTile extends StatelessWidget {
-  final String value;
-  final String label;
+class _SectionHeading extends StatelessWidget {
+  final String title;
+  final Color color;
 
-  const _StatTile({required this.value, required this.label});
+  const _SectionHeading({required this.title, required this.color});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-      decoration: BoxDecoration(
-        color: AppColors.cardBg(context),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.dividerColor(context)),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+      child: Text(
+        title,
+        style: TextStyle(
+          color: color,
+          fontSize: 19,
+          fontWeight: FontWeight.w500,
+          letterSpacing: -0.2,
+        ),
       ),
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
+    );
+  }
+}
+
+class _SettingsRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String? subtitle;
+  final Color fgColor;
+  final Color mutedColor;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool showChevron;
+
+  const _SettingsRow({
+    required this.icon,
+    required this.label,
+    required this.fgColor,
+    required this.mutedColor,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.showChevron = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 23, color: fgColor.withValues(alpha: 0.9)),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: fgColor,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: mutedColor,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppColors.textMuted(context),
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
+            if (trailing != null)
+              trailing!
+            else if (showChevron)
+              Icon(
+                Icons.chevron_right_rounded,
+                color: mutedColor,
+                size: 22,
+              ),
+          ],
+        ),
       ),
     );
   }

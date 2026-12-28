@@ -4,6 +4,7 @@ import '../core/theme/app_theme.dart';
 import '../data/default_spiritual_data.dart';
 import '../models/models.dart';
 import '../providers/app_providers.dart';
+import 'rashi_icons.dart';
 
 class SpiritualCard extends StatelessWidget {
   final Widget child;
@@ -204,9 +205,10 @@ Future<void> showRashiPickerSheet(BuildContext context, WidgetRef ref) async {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
-                              rashi.symbol,
-                              style: const TextStyle(fontSize: 20),
+                            RashiIcon(
+                              rashiKey: rashi.key,
+                              size: 18,
+                              selected: selected,
                             ),
                             const SizedBox(height: 4),
                             Text(

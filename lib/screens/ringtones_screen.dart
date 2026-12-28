@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
@@ -5,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/config/supabase_config.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/app_providers.dart';
+import '../services/device_media_service.dart';
 
 class RingtonesScreen extends ConsumerStatefulWidget {
   const RingtonesScreen({super.key});
@@ -14,8 +16,14 @@ class RingtonesScreen extends ConsumerStatefulWidget {
 }
 
 class _RingtonesScreenState extends ConsumerState<RingtonesScreen> {
+  // Cache ringtones list in memory for instant screen opens on 4G.
+  static List<Map<String, dynamic>>? _cachedRingtones;
+
   final AudioPlayer _player = AudioPlayer();
+  StreamSubscription<PlayerState>? _playerSub;
   String? _playingId;
+  String? _loadedUrl;
+  bool _buffering = false;
   bool _loading = true;
   List<Map<String, dynamic>> _ringtones = [];
 
@@ -31,37 +39,68 @@ class _RingtonesScreenState extends ConsumerState<RingtonesScreen> {
   @override
   void initState() {
     super.initState();
-    _loadRingtones();
+    _playerSub = _player.playerStateStream.listen((state) {
+      if (!mounted) return;
+      final isBuf = state.processingState == ProcessingState.loading ||
+          state.processingState == ProcessingState.buffering;
+      if (state.processingState == ProcessingState.completed) {
+        setState(() {
+          _playingId = null;
+          _buffering = false;
+        });
+      } else if (_buffering != isBuf) {
+        setState(() => _buffering = isBuf);
+      }
+    });
+
+    if (_cachedRingtones != null && _cachedRingtones!.isNotEmpty) {
+      _ringtones = List<Map<String, dynamic>>.from(_cachedRingtones!);
+      _loading = false;
+      _loadRingtones(silent: true);
+    } else {
+      _loadRingtones();
+    }
   }
 
   @override
   void dispose() {
+    _playerSub?.cancel();
     _player.dispose();
     super.dispose();
   }
 
-  Future<void> _loadRingtones() async {
-    setState(() => _loading = true);
+  Future<void> _loadRingtones({bool silent = false}) async {
+    if (!silent) setState(() => _loading = true);
     try {
       final rows = await Supabase.instance.client
           .from('ringtones')
           .select()
           .order('created_at', ascending: false);
       final list = List<Map<String, dynamic>>.from(rows as List);
-      _ringtones = List.generate(list.length, (i) {
+      final parsed = List.generate(list.length, (i) {
         final r = list[i];
+        final rawTag = r['tag']?.toString().trim() ?? '';
+        final rawDuration = r['duration']?.toString().trim() ?? '';
         return {
           'id': r['id']?.toString() ?? '$i',
-          'titleEn': r['title_en']?.toString() ?? 'Ringtone',
-          'titleHi': r['title_hi']?.toString() ?? r['title_en']?.toString() ?? 'रिंगटोन',
-          'tag': r['tag']?.toString() ?? 'Devotional',
-          'duration': r['duration']?.toString() ?? '0:30',
+          'titleEn': (r['title_en']?.toString().trim().isNotEmpty == true)
+              ? r['title_en'].toString().trim()
+              : 'Ringtone',
+          'titleHi': (r['title_hi']?.toString().trim().isNotEmpty == true)
+              ? r['title_hi'].toString().trim()
+              : (r['title_en']?.toString().trim().isNotEmpty == true
+                  ? r['title_en'].toString().trim()
+                  : 'रिंगटोन'),
+          'tag': rawTag,
+          'duration': rawDuration,
           'audioUrl': StorageConfig.resolveMediaUrl(r['audio_url']?.toString()),
           'colors': _palettes[i % _palettes.length],
         };
       });
+      _cachedRingtones = parsed;
+      _ringtones = parsed;
     } catch (_) {
-      _ringtones = [];
+      if (!silent) _ringtones = [];
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -72,7 +111,10 @@ class _RingtonesScreenState extends ConsumerState<RingtonesScreen> {
 
     if (_playingId == id) {
       await _player.pause();
-      setState(() => _playingId = null);
+      setState(() {
+        _playingId = null;
+        _buffering = false;
+      });
       return;
     }
 
@@ -86,12 +128,30 @@ class _RingtonesScreenState extends ConsumerState<RingtonesScreen> {
     }
 
     try {
-      setState(() => _playingId = id);
+      // Avoid re-downloading if the user replays the same ringtone.
+      if (_loadedUrl == url) {
+        setState(() => _playingId = id);
+        if (_player.processingState == ProcessingState.completed) {
+          await _player.seek(Duration.zero);
+        }
+        unawaited(_player.play());
+        return;
+      }
+
+      setState(() {
+        _playingId = id;
+        _buffering = true;
+      });
+      _loadedUrl = url;
       await _player.setUrl(url);
-      _player.play();
+      unawaited(_player.play());
     } catch (_) {
+      _loadedUrl = null;
       if (mounted) {
-        setState(() => _playingId = null);
+        setState(() {
+          _playingId = null;
+          _buffering = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not play audio preview.')),
         );
@@ -99,13 +159,55 @@ class _RingtonesScreenState extends ConsumerState<RingtonesScreen> {
     }
   }
 
-  void _setTone(String title, String mode) {
-    ScaffoldMessenger.of(context).showSnackBar(
+  Future<void> _setTone(Map<String, dynamic> r, String title, bool isAlarm) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final url = r['audioUrl'] as String?;
+    final modeLabel = isAlarm ? 'Alarm' : 'Ringtone';
+
+    if (url == null || url.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No audio file uploaded for this tone yet.')),
+      );
+      return;
+    }
+
+    messenger.showSnackBar(
       SnackBar(
-        content: Text('"$title" set as $mode.'),
-        backgroundColor: AppColors.darkSaffron,
+        content: Text('Setting "$title" as $modeLabel…'),
+        duration: const Duration(seconds: 2),
       ),
     );
+
+    final result = await DeviceMediaService.setToneFromUrl(
+      url: url,
+      title: title,
+      isAlarm: isAlarm,
+    );
+
+    if (!mounted) return;
+    messenger.hideCurrentSnackBar();
+    switch (result) {
+      case ToneResult.success:
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('"$title" set as your phone $modeLabel!'),
+            backgroundColor: AppColors.darkSaffron,
+          ),
+        );
+      case ToneResult.permissionRequired:
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Please allow "Modify system settings", then tap Set again.',
+            ),
+            duration: Duration(seconds: 4),
+          ),
+        );
+      case ToneResult.failed:
+        messenger.showSnackBar(
+          SnackBar(content: Text('Could not set "$title" as $modeLabel.')),
+        );
+    }
   }
 
   @override
@@ -181,111 +283,158 @@ class _RingtonesScreenState extends ConsumerState<RingtonesScreen> {
                         ),
                       );
                     }
-                  final r = _ringtones[index - 1];
-                  final id = r['id'] as String;
-                  final title =
-                      strings.pick(r['titleEn'] as String, r['titleHi'] as String);
-                  final isPlaying = _playingId == id;
-                  final colors = r['colors'] as List<Color>;
+                    final r = _ringtones[index - 1];
+                    final id = r['id'] as String;
+                    final title =
+                        strings.pick(r['titleEn'] as String, r['titleHi'] as String);
+                    final tag = (r['tag'] as String).trim();
+                    final duration = (r['duration'] as String).trim();
+                    final metaParts = [
+                      if (tag.isNotEmpty) tag,
+                      if (duration.isNotEmpty) duration,
+                    ];
+                    final metaText = metaParts.isNotEmpty
+                        ? metaParts.join(' · ')
+                        : strings.pick('Devotional tone', 'भक्ति धुन');
 
-                  return Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBg(context),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: isPlaying
-                            ? AppColors.darkSaffron
-                            : AppColors.dividerColor(context),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        GestureDetector(
-                          onTap: () => _togglePreview(r),
-                          child: Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: colors,
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Icon(
-                              isPlaying
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
-                              color: Colors.white,
-                              size: 28,
+                    final isPlaying = _playingId == id;
+                    final isLoadingThis = isPlaying && _buffering;
+                    final isDark = AppColors.isDark(context);
+                    final fgColor = AppColors.textPrimary(context);
+                    final mutedColor = AppColors.textMuted(context);
+                    const accent = Color(0xFFFF6D00);
+
+                    return Material(
+                      color: isPlaying
+                          ? accent.withValues(alpha: isDark ? 0.12 : 0.07)
+                          : AppColors.cardBg(context),
+                      borderRadius: BorderRadius.circular(16),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => _togglePreview(r),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isPlaying
+                                  ? accent.withValues(alpha: 0.65)
+                                  : AppColors.dividerColor(context),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
                             children: [
-                              Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: AppColors.textPrimary(context),
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
+                              // Sleek circular Play / Pause button harmonized with app accent
+                              Container(
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isPlaying
+                                      ? accent
+                                      : (isDark
+                                          ? const Color(0xFF232323)
+                                          : const Color(0xFFFFF1E6)),
+                                ),
+                                child: isLoadingThis
+                                    ? Padding(
+                                        padding: const EdgeInsets.all(13),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.2,
+                                          color: isPlaying ? Colors.white : accent,
+                                        ),
+                                      )
+                                    : Icon(
+                                        isPlaying
+                                            ? Icons.pause_rounded
+                                            : Icons.play_arrow_rounded,
+                                        color: isPlaying ? Colors.white : accent,
+                                        size: 26,
+                                      ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: fgColor,
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: -0.1,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      metaText,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: isPlaying ? accent : mutedColor,
+                                        fontSize: 12.5,
+                                        fontWeight: isPlaying
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${r['tag']} • ${r['duration']}',
-                                style: TextStyle(
-                                  color: AppColors.textMuted(context),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
+                              const SizedBox(width: 6),
+                              IconButton(
+                                tooltip:
+                                    strings.pick('Set as Alarm', 'अलार्म सेट करें'),
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(
+                                  Icons.alarm_outlined,
+                                  color: mutedColor,
+                                  size: 21,
+                                ),
+                                onPressed: () => _setTone(r, title, true),
+                              ),
+                              const SizedBox(width: 4),
+                              OutlinedButton(
+                                onPressed: () => _setTone(r, title, false),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor:
+                                      isPlaying ? Colors.white : fgColor,
+                                  backgroundColor:
+                                      isPlaying ? accent : Colors.transparent,
+                                  side: BorderSide(
+                                    color: isPlaying
+                                        ? accent
+                                        : AppColors.dividerColor(context),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  minimumSize: const Size(0, 36),
+                                  shape: const StadiumBorder(),
+                                ),
+                                child: Text(
+                                  strings.pick('Set', 'सेट'),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        IconButton(
-                          tooltip: strings.pick('Set Alarm', 'अलार्म सेट करें'),
-                          icon: Icon(
-                            Icons.alarm_rounded,
-                            color: AppColors.textMuted(context),
-                            size: 21,
-                          ),
-                          onPressed: () => _setTone(title, 'Alarm'),
-                        ),
-                        ElevatedButton(
-                          onPressed: () => _setTone(title, 'Ringtone'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.darkSaffron,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(
-                            strings.pick('Set', 'सेट'),
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
       ),
     );
   }
